@@ -1,0 +1,357 @@
+"""Mars pendant lamp: every printed part, built from the lithophane map and the E14 holder's measurements.
+
+Frame (hanging): z up, globe centre at the origin, Mars' north pole at +z (where the cord comes in).
+
+Parts
+  globe   - 200 mm lithophane shell (0.8 .. 3.2 mm wall), threaded neck at the north pole
+  cap     - screws onto the neck, clamps the hanger's flange; cord hole + vents
+  hanger  - tube hanging in the neck; the E14 holder sits on its floor so the bulb is at the globe's centre
+  ring    - E14 shade ring (nut) for the holder's 27.5 mm thread, in case the cord came without one
+"""
+import os, sys, json, numpy as np
+from scipy import ndimage
+import manifold3d as mf
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.environ.get('MARS_DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'))
+
+# ---------------------------------------------------------------- parameters
+R_IN = 97.8                 # inner (smooth) radius of the globe
+T_MIN, T_MAX = 0.8, 3.2     # wall: brightest .. darkest
+T_COLLAR = 3.0              # plain, strong wall under the cap
+COLLAR_DEG = (22.0, 27.0)   # polar angle where the map fades in
+GEO_K = int(os.environ.get('GEO_K', 320))   # geodesic frequency (k=320: ~0.33 mm triangles, 2 M faces)
+SIGMA_MM = 0.20             # map pre-filter (anti-alias to the mesh spacing)
+
+# neck / cap thread: 4 mm pitch, 45 deg flanks, right hand
+P_NECK, D_NECK = 4.0, 1.6
+NECK_BORE_R = 27.75         # 55.5 mm hole: a G45 / C35 bulb and the hanger pass through
+NECK_ROOT_R = 30.4          # thread root; crest = 32.0 (M64-ish)
+NECK_Z0, NECK_TOP = 94.5, 110.0
+NECK_THREAD = (97.6, 98.8, 108.6, 109.4)   # fade in .. full .. full .. fade out
+CLR_THREAD = 0.45           # radial clearance cap <-> neck (PETG)
+
+CAP_R = 37.0
+CAP_GAP = 1.6               # gap between cap skirt and globe surface
+CAP_PLATE = (113.0, 117.0)  # inner face (clamps the hanger flange) .. top
+CAP_CBORE_R = 31.2
+CORD_R = 4.5                # 9 mm cord hole
+VENT_R, VENT_N, VENT_AT = 1.8, 6, 17.0
+
+HANGER_R_IN, HANGER_R_OUT = 23.5, 26.0      # 47 mm inside: the holder's flange (~42-43 mm) drops in
+FLANGE_R = 30.0                              # rests on the neck rim, under the cap plate
+PLATE_TOP, PLATE_T = 58.0, 3.5               # E14 holder flange sits on z = 58
+HOLE_E14_R = 14.25                           # 28.5 mm hole for the 27.5 mm thread
+
+# E14 holder (measured): thread 27.5 mm OD, tip lip 25.8 mm, pitch ~2 mm, ~30 mm of thread below the flange
+E14_MAJOR_R, E14_TIP_R, E14_P = 27.5 / 2, 25.8 / 2, 2.0
+E14_LEN = 30.0
+RING_OD, RING_H = 38.0, 7.0
+RING_CLR = 0.35
+
+def smoothstep(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
+
+def to_manifold(V, F):
+    return mf.Manifold(mf.Mesh(vert_properties=np.ascontiguousarray(V, np.float32),
+                               tri_verts=np.ascontiguousarray(F, np.uint32)))
+
+def mesh_of(m):
+    me = m.to_mesh(); return np.asarray(me.vert_properties)[:, :3].astype(np.float64), np.asarray(me.tri_verts)
+
+def check(m, name):
+    st = m.status()
+    assert st == mf.Error.NoError, (name, st)
+    assert not m.is_empty(), name
+    return m
+
+# ---------------------------------------------------------------- geodesic sphere
+def geodesic(k):
+    t = (1 + 5 ** 0.5) / 2
+    V0 = np.array([[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t],
+                   [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]], float)
+    V0 /= np.linalg.norm(V0, axis=1)[:, None]
+    F0 = np.array([[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2],
+                   [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5],
+                   [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]])
+    ii, jj = [], []
+    for i in range(k + 1):
+        for j in range(k + 1 - i): ii.append(i); jj.append(j)
+    ii, jj = np.array(ii), np.array(jj); n_loc = len(ii)
+    loc = -np.ones((k + 1, k + 1), int); loc[ii, jj] = np.arange(n_loc)
+    tris = []
+    for i in range(k):
+        for j in range(k - i):
+            tris.append((loc[i, j], loc[i + 1, j], loc[i, j + 1]))
+            if i + j <= k - 2: tris.append((loc[i + 1, j], loc[i + 1, j + 1], loc[i, j + 1]))
+    tris = np.array(tris)
+    Ps, Fs = [], []
+    for f, (a, b, c) in enumerate(F0):
+        A, B, C = V0[a], V0[b], V0[c]
+        # interpolate on the sphere (slerp-like): normalise the linear blend -> fairly even triangles
+        P = (A[None] * (k - ii - jj)[:, None] + B[None] * ii[:, None] + C[None] * jj[:, None]) / k
+        Ps.append(P / np.linalg.norm(P, axis=1)[:, None]); Fs.append(tris + f * n_loc)
+    P = np.concatenate(Ps); F = np.concatenate(Fs)
+    key = np.round(P * 2 ** 24).astype(np.int64)
+    _, uidx, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    P = P[uidx]; F = inv.ravel()[F]
+    # outward orientation
+    v0, v1, v2 = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    if np.einsum('ij,ij->i', np.cross(v1 - v0, v2 - v0), v0).sum() < 0: F = F[:, ::-1]
+    return P, F
+
+# ---------------------------------------------------------------- lithophane thickness
+MAP_PNG = os.path.join(HERE, '..', 'maps', 'mars_lithophane_map_8192x4096.png')
+
+def load_B():
+    """The lithophane map: data/B.npy from litho.py if present, else the committed 8-bit PNG
+    (8 bits = 0.01 mm steps of wall thickness, far below what a printer can show)."""
+    if os.path.exists(f'{DATA}/B.npy'): return np.load(f'{DATA}/B.npy')
+    from PIL import Image; Image.MAX_IMAGE_PIXELS = None
+    return np.asarray(Image.open(MAP_PNG), np.float32) / 255.0
+
+def prefilter(B, R=100.0, sigma_mm=SIGMA_MM):
+    H, W = B.shape
+    px = 2 * np.pi * R / W
+    sy = sigma_mm / px
+    out = np.empty_like(B)
+    band = 16
+    for r0 in range(0, H, band):
+        lat = 90 - (r0 + band / 2) * 180 / H
+        sx = min(sy / max(np.cos(np.radians(lat)), 1e-3), W / 8)
+        out[r0:r0 + band] = ndimage.gaussian_filter1d(B[r0:r0 + band], sx, axis=1, mode='wrap')
+    return ndimage.gaussian_filter1d(out, sy, axis=0, mode='nearest')
+
+def sample(Bf, P):
+    H, W = Bf.shape
+    lat = np.degrees(np.arcsin(np.clip(P[:, 2], -1, 1)))
+    lon = np.degrees(np.arctan2(P[:, 1], P[:, 0]))
+    x = (lon + 180) / 360 * W - 0.5; y = (90 - lat) / 180 * H - 0.5
+    Bx = np.concatenate([Bf, Bf[:, :2]], 1)          # wrap
+    return ndimage.map_coordinates(Bx, [np.clip(y, 0, H - 1), np.mod(x, W)], order=1, mode='nearest')
+
+def thickness_of(Bval, P):
+    t = T_MAX - (T_MAX - T_MIN) * np.clip(Bval, 0, 1)
+    polar = np.degrees(np.arccos(np.clip(P[:, 2], -1, 1)))
+    w = smoothstep(COLLAR_DEG[0], COLLAR_DEG[1], polar)
+    return T_COLLAR * (1 - w) + t * w
+
+# ---------------------------------------------------------------- radial-function solids (threads)
+def thread_h(z, theta, P, D, z0=0.0):
+    """45-degree trapezoid thread height (0..D) at height z and angle theta (right hand)."""
+    u = np.mod(z - z0 - P * theta / (2 * np.pi), P)
+    fl = D                                    # 45 deg: flank axial length = depth
+    flat = (P - 2 * fl) / 2
+    h = np.where(u < flat, D,
+        np.where(u < flat + fl, D - (u - flat),
+        np.where(u < 2 * flat + fl, 0.0, (u - 2 * flat - fl))))
+    return h
+
+def radial_tube(r_out, r_in, z0, z1, n_th=360, dz=0.1):
+    """Closed tube whose outer radius is r_out(theta, z) (vectorised) and inner radius r_in (const or None)."""
+    nz = int(np.ceil((z1 - z0) / dz)) + 1
+    zs = np.linspace(z0, z1, nz); th = np.linspace(0, 2 * np.pi, n_th, endpoint=False)
+    TH, ZZ = np.meshgrid(th, zs)
+    RO = r_out(TH, ZZ)
+    Vo = np.stack([RO * np.cos(TH), RO * np.sin(TH), ZZ], -1).reshape(-1, 3)
+    idx = np.arange(nz * n_th).reshape(nz, n_th)
+    a, b = idx[:-1], np.roll(idx[:-1], -1, 1); c, d = idx[1:], np.roll(idx[1:], -1, 1)
+    Fo = np.concatenate([np.stack([a, b, d], -1).reshape(-1, 3), np.stack([a, d, c], -1).reshape(-1, 3)])
+    if r_in is None:   # solid: cap the ends with centre fans
+        cb = len(Vo); ct = cb + 1
+        V = np.concatenate([Vo, [[0, 0, z0], [0, 0, z1]]])
+        bot = np.stack([np.full(n_th, cb), np.roll(idx[0], -1), idx[0]], -1)
+        top = np.stack([np.full(n_th, ct), idx[-1], np.roll(idx[-1], -1)], -1)
+        return to_manifold(V, np.concatenate([Fo, bot, top]))
+    Vi = np.stack([r_in * np.cos(TH), r_in * np.sin(TH), ZZ], -1).reshape(-1, 3)
+    o = len(Vo); idi = idx + o
+    a, b = idi[:-1], np.roll(idi[:-1], -1, 1); c, d = idi[1:], np.roll(idi[1:], -1, 1)
+    Fi = np.concatenate([np.stack([a, d, b], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
+    bo, bi = idx[0], idi[0]; to, ti = idx[-1], idi[-1]
+    Fb = np.concatenate([np.stack([bo, bi, np.roll(bi, -1)], -1), np.stack([bo, np.roll(bi, -1), np.roll(bo, -1)], -1)])
+    Ft = np.concatenate([np.stack([to, np.roll(ti, -1), ti], -1), np.stack([to, np.roll(to, -1), np.roll(ti, -1)], -1)])
+    return to_manifold(np.concatenate([Vo, Vi]), np.concatenate([Fo, Fi, Fb, Ft]))
+
+def neck_thread_fade(z):
+    a, b, c, d = NECK_THREAD
+    return smoothstep(a, b, z) * (1 - smoothstep(c, d, z))
+
+def neck_solid():
+    def r_out(th, z):
+        r = NECK_ROOT_R + thread_h(z, th, P_NECK, D_NECK) * neck_thread_fade(z)
+        zc = NECK_TOP - 0.6                     # 0.6 mm chamfer on the rim's outer edge (the thread has run out by then)
+        return np.where(z > zc, np.minimum(r, NECK_ROOT_R - (z - zc)), r)
+    return radial_tube(r_out, NECK_BORE_R - 0.5, NECK_Z0, NECK_TOP, n_th=360, dz=0.1)
+
+def cap_thread_cutter():
+    r0 = NECK_ROOT_R + CLR_THREAD
+    def r_out(th, z):
+        return r0 + thread_h(z, th, P_NECK, D_NECK)     # full-depth groove all the way (the neck fades, the cap doesn't)
+    return radial_tube(r_out, None, 88.0, NECK_TOP + 0.3, n_th=360, dz=0.1)
+
+def revolve(pts, segs=256):
+    return mf.Manifold.revolve(mf.CrossSection([np.asarray(pts, float)]), segs)
+
+# ---------------------------------------------------------------- parts
+def make_globe(k=GEO_K, return_t=False, inner_segs=720):
+    P, F = geodesic(k)
+    Bf = prefilter(load_B())
+    t = thickness_of(sample(Bf, P), P)
+    outer = to_manifold(P * (R_IN + t)[:, None], F)
+    inner = mf.Manifold.sphere(R_IN, inner_segs)
+    shell = outer - inner
+    neck = neck_solid()
+    bore = mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, 360).translate([0, 0, 80])
+    g = check((shell + neck) - bore, 'globe')
+    return (g, P, t) if return_t else g
+
+def cap_bottom_z(r):
+    Rb = R_IN + T_COLLAR + CAP_GAP
+    return np.sqrt(Rb ** 2 - r ** 2)
+
+def make_cap():
+    zt = CAP_PLATE[1]; ch = 2.5
+    # outer profile (r, z), counter-clockwise; bottom follows the globe at CAP_GAP
+    rr = np.linspace(CAP_R - 0.8, 1.0, 40)
+    bottom = [(r, cap_bottom_z(r)) for r in rr[::-1]]       # from r=1 out to the rim
+    prof = [(0, cap_bottom_z(0.0))] + bottom + [(CAP_R, cap_bottom_z(CAP_R - 0.8) + 0.8)]
+    # cylinder side, fine steps so the grooves can be warped in
+    zs = np.arange(cap_bottom_z(CAP_R - 0.8) + 1.0, zt - ch, 0.25)
+    prof += [(CAP_R, z) for z in zs] + [(CAP_R, zt - ch), (CAP_R - ch, zt), (0, zt)]
+    body = revolve(prof, 360)
+    # decorative twisted grooves (like the test print): 36 starts, 0.6 mm deep
+    NG, DEPTH, TW = 36, 0.6, np.radians(40) / 14.0
+    zlo, zhi = cap_bottom_z(CAP_R - 0.8) + 2.0, zt - ch - 1.0
+    def warp(v):
+        v = np.asarray(v)
+        r = np.hypot(v[:, 0], v[:, 1]); th = np.arctan2(v[:, 1], v[:, 0]); z = v[:, 2]
+        on = (r > CAP_R - 0.01) & (z > zlo) & (z < zhi)
+        g = DEPTH * np.clip(np.cos(NG * (th - TW * z)) * 1.6 - 0.6, 0, 1) * smoothstep(zlo, zlo + 1.2, z) * (1 - smoothstep(zhi - 1.2, zhi, z))
+        s = np.where(on, (r - g) / np.maximum(r, 1e-9), 1.0)
+        return np.stack([v[:, 0] * s, v[:, 1] * s, z], -1)
+    body = body.warp_batch(warp)
+    cut = cap_thread_cutter()
+    cbore = mf.Manifold.cylinder(CAP_PLATE[0] - (NECK_TOP - 0.4), CAP_CBORE_R, CAP_CBORE_R, 256).translate([0, 0, NECK_TOP - 0.4])
+    bottom_clear = mf.Manifold.cylinder(10, NECK_ROOT_R + CLR_THREAD, NECK_ROOT_R + CLR_THREAD, 256).translate([0, 0, 88])
+    cord = revolve([(0, CAP_PLATE[0] - 1), (CORD_R + 0.8, CAP_PLATE[0] - 1), (CORD_R + 0.8, CAP_PLATE[0]),
+                    (CORD_R, CAP_PLATE[0] + 0.8), (CORD_R, zt - 0.8), (CORD_R + 0.8, zt), (CORD_R + 0.8, zt + 1), (0, zt + 1)], 96)
+    vents = [mf.Manifold.cylinder(10, VENT_R, VENT_R, 32).translate([VENT_AT * np.cos(a), VENT_AT * np.sin(a), CAP_PLATE[0] - 2])
+             for a in np.radians(np.arange(VENT_N) * 360 / VENT_N + 30)]
+    cap = body - cut - cbore - bottom_clear - cord - mf.Manifold.batch_boolean(vents, mf.OpType.Add)
+    return check(cap, 'cap')
+
+def make_hanger():
+    zb = PLATE_TOP - PLATE_T
+    prof = [(HOLE_E14_R + 0.5, zb), (HANGER_R_OUT, zb), (HANGER_R_OUT, NECK_TOP - 1.5),
+            (27.5, NECK_TOP), (FLANGE_R, NECK_TOP), (FLANGE_R, NECK_TOP + 3.0), (HANGER_R_IN, NECK_TOP + 3.0),
+            (HANGER_R_IN, PLATE_TOP), (HOLE_E14_R + 0.5, PLATE_TOP), (HOLE_E14_R, PLATE_TOP - 0.5), (HOLE_E14_R, zb + 0.5)]
+    h = revolve(prof, 256)
+    # three windows with 45-degree pointed tops (print without support), for air and fingers
+    wins = []
+    w, z0, zs = 24.0, PLATE_TOP + 5.0, 90.0
+    poly = np.array([(-w / 2, z0), (w / 2, z0), (w / 2, zs), (0, zs + w / 2), (-w / 2, zs)])
+    # polygon (tangent, z) extruded radially: local (x, y, z) -> world (z + 20, x, y)
+    win = mf.Manifold.extrude(mf.CrossSection([poly]), 12.0).transform(np.array([[0, 0, 1, 20.0], [1, 0, 0, 0], [0, 1, 0, 0]]))
+    for a in (0, 120, 240): wins.append(win.rotate([0, 0, a + 60]))
+    h = h - mf.Manifold.batch_boolean(wins, mf.OpType.Add)
+    return check(h, 'hanger')
+
+def make_ring():
+    # knurled outside
+    def r_out(th, z):
+        return RING_OD / 2 + 0.7 * np.clip(np.cos(20 * th) * 1.5 - 0.5, 0, 1) - np.maximum(0, np.abs(z - RING_H / 2) - (RING_H / 2 - 0.6))
+    body = radial_tube(r_out, None, 0.0, RING_H, n_th=480, dz=0.1)
+    r0 = E14_TIP_R + 0.4   # nut crest at 13.3 (holder root ~12.9)
+    D = (E14_MAJOR_R + RING_CLR) - r0
+    def cut_r(th, z):
+        return r0 + thread_h(z, th, E14_P, D) * 1.0
+    cut = radial_tube(cut_r, None, -1.0, RING_H + 1.0, n_th=360, dz=0.05)
+    cham = revolve([(0, -1), (E14_MAJOR_R + 1.0, -1), (E14_MAJOR_R + 1.0, 0), (r0, 1.0), (r0, RING_H - 1.0),
+                    (E14_MAJOR_R + 1.0, RING_H), (E14_MAJOR_R + 1.0, RING_H + 1), (0, RING_H + 1)], 180)
+    return check(body - cut - cham, 'ring'), D
+
+# ---------------------------------------------------------------- reference hardware (for checks/renders only)
+def holder_model():
+    """E14 pendant holder, mouth down. Flange on z=PLATE_TOP."""
+    z = PLATE_TOP
+    thread = mf.Manifold.cylinder(E14_LEN, E14_MAJOR_R - 0.3, E14_MAJOR_R - 0.3, 96).translate([0, 0, z - E14_LEN])
+    cone = revolve([(0, z), (21.3, z), (21.3, z + 2.5), (15.0, z + 12), (7.5, z + 26), (6.0, z + 34), (0, z + 34)], 96)
+    return thread + cone
+
+def bulb_model(kind='G45'):
+    mouth = PLATE_TOP - E14_LEN
+    if kind == 'G45':
+        base = mf.Manifold.cylinder(26, 7.0, 7.0, 48).translate([0, 0, mouth - 22])        # E14 screw part inside the holder
+        neck = revolve([(0, mouth - 2), (12.0, mouth - 2), (16.0, mouth - 14), (0, mouth - 14)], 64)
+        glass = mf.Manifold.sphere(22.5, 96).translate([0, 0, mouth - 33])
+        return base + neck + glass, mouth - 33
+    raise ValueError(kind)
+
+# ---------------------------------------------------------------- 3MF writer
+def write_3mf(path, V, F, name='mars_globe'):
+    import zipfile, io
+    vs = '\n'.join(f'<vertex x="{x:.3f}" y="{y:.3f}" z="{z:.3f}"/>' for x, y, z in V)
+    ts = '\n'.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a, b, c in F)
+    model = ('<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" '
+             'xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">\n<resources>\n'
+             f'<object id="1" name="{name}" type="model"><mesh><vertices>\n{vs}\n</vertices><triangles>\n{ts}\n'
+             '</triangles></mesh></object>\n</resources>\n<build><item objectid="1"/></build>\n</model>\n')
+    ct = ('<?xml version="1.0" encoding="UTF-8"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+          '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+          '<Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')
+    rels = ('<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            '<Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')
+    with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        z.writestr('[Content_Types].xml', ct); z.writestr('_rels/.rels', rels); z.writestr('3D/3dmodel.model', model)
+
+def write_stl(path, V, F):
+    tri = V[F].astype(np.float32)
+    n = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    rec = np.zeros(len(F), dtype=[('n', '<f4', 3), ('v', '<f4', (3, 3)), ('a', '<u2')])
+    rec['n'] = n; rec['v'] = tri
+    with open(path, 'wb') as f:
+        f.write(b'Mars lamp'.ljust(80, b' ')); f.write(np.uint32(len(F)).tobytes()); f.write(rec.tobytes())
+
+
+# ---------------------------------------------------------------- test prints
+def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=320):
+    """A curved 64 x 64 mm piece of the globe around Valles Marineris, standing as the globe prints
+    (wall vertical, north down), on a small foot. Print it first and hold it to a bulb."""
+    P, F = geodesic(k)
+    # rotate the sphere so (lat, lon) comes to +x on the equator, then cut there only
+    a, bb = np.radians(-lon), np.radians(lat)
+    Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+    Ry = np.array([[np.cos(bb), 0, np.sin(bb)], [0, 1, 0], [-np.sin(bb), 0, np.cos(bb)]])
+    Bf = prefilter(load_B())
+    Q = P @ (Ry @ Rz).T                             # rotated directions; the map is sampled at the original P
+    sel_f = np.all(Q[F][:, :, 0] > 0.80, axis=1)    # only the faces facing +x (keeps the mesh small)
+    used = np.unique(F[sel_f]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
+    t = T_MAX - (T_MAX - T_MIN) * np.clip(sample(Bf, P[used]), 0, 1)
+    # close the patch into a solid: outer = displaced, inner = R_IN sphere, cut by a box
+    outer_pts = Q[used] * (R_IN + t)[:, None]
+    Fo = remap[F[sel_f]]
+    # build a closed solid by extruding the patch to a big inner radius, then intersect with shell and box
+    inner_pts = Q[used] * (R_IN - 8.0)
+    n = len(used)
+    V = np.concatenate([outer_pts, inner_pts])
+    # boundary edges of the patch -> side walls
+    e = np.concatenate([Fo[:, [0, 1]], Fo[:, [1, 2]], Fo[:, [2, 0]]])
+    key = np.sort(e, 1); _, idx, cnt = np.unique(key, axis=0, return_index=True, return_counts=True)
+    bnd = e[idx[cnt == 1]]
+    side = np.concatenate([np.stack([bnd[:, 1], bnd[:, 0], bnd[:, 0] + n], 1), np.stack([bnd[:, 1], bnd[:, 0] + n, bnd[:, 1] + n], 1)])
+    Fall = np.concatenate([Fo, Fo[:, ::-1] + n, side])
+    patch = to_manifold(V, Fall)
+    shell = patch - mf.Manifold.sphere(R_IN, 720)
+    box = mf.Manifold.cube([40, w, h], center=True).translate([R_IN + 10, 0, 0])
+    tile = shell ^ box
+    # print orientation: north down like the globe (rotate 180 about x), foot under the lower edge
+    tile = tile.rotate([180, 0, 0])
+    bbx = tile.bounding_box()
+    foot = mf.Manifold.cube([14, w, 3.0]).translate([bbx[0] - 4, -w / 2, bbx[2] - 3.0])
+    return check(tile + foot, 'tile')
+
+def make_neck_test():
+    """The globe's threaded neck alone (15 mm), rim down as it prints, to try the cap on before the big print."""
+    n = neck_solid() - mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, 360).translate([0, 0, 80])
+    n = n.trim_by_plane([0, 0, 1], 96.0)
+    return check(n, 'neck_test')

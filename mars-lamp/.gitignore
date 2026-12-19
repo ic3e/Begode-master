@@ -1,0 +1,9 @@
+# downloaded source maps and intermediate arrays (python3 fetch.py / maps.py / litho.py)
+data/
+# meshes for the renders (python3 export.py)
+build/
+# render workspace (python3 tex_export.py, npm install)
+source/render/node_modules/
+source/render/data.js
+source/render/tex/
+__pycache__/

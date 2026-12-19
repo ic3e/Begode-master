@@ -1,0 +1,7 @@
+{
+  "name": "mars-lamp-render",
+  "private": true,
+  "type": "module",
+  "description": "Stills of the Mars lamp: python3 ../tex_export.py writes the textures and meshes, then node render.mjs.",
+  "dependencies": { "three": "0.160.0" }
+}
