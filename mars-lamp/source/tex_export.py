@@ -12,7 +12,7 @@ import build as b
 R = os.path.join(b.HERE, 'render'); T = os.path.join(R, 'tex'); os.makedirs(T, exist_ok=True)
 
 def textures():
-    B = b.load_B(); H, W = B.shape
+    B = b.shaped_B(); H, W = B.shape
     Bf = b.prefilter(B)
     lat = np.radians(90 - (np.arange(H) + 0.5) * 180 / H)[:, None]
     lon = np.radians(-180 + (np.arange(W) + 0.5) * 360 / W)[None, :]
@@ -34,7 +34,7 @@ def textures():
     Image.fromarray(img).resize((4096, 2048), Image.LANCZOS).save(f'{T}/normal_4k.png')
     print('textures', t.min(), t.max())
 
-ALPHA = 1.15          # light absorption of translucent orange PETG, 1/mm (a guess; sets the contrast of the preview only)
+ALPHA = 0.40          # light absorption of the red PETG, 1/mm: estimated from the test tile photos (very translucent)
 
 def glow_and_day(t, lat):
     """Emissive (lit) and albedo (daylight) textures, sRGB."""
@@ -49,7 +49,7 @@ def glow_and_day(t, lat):
     # displayed colour (sRGB) of warm-white light through translucent orange-red PETG, matched to the test print:
     # deep red where the wall is thick, orange, then yellow-orange where it is thin. u is log-brightness, i.e.
     # linear in wall thickness, which is how a lithophane reads.
-    u = np.clip((np.log(E) - np.log(0.05)) / (np.log(1.05) - np.log(0.05)), 0, 1)
+    u = np.clip((np.log(E) - np.log(0.08)) / (np.log(1.05) - np.log(0.08)), 0, 1)
     stops = np.array([0.0, 0.22, 0.45, 0.68, 0.86, 1.0])
     cols = np.array([[34, 4, 0], [104, 14, 2], [196, 40, 6], [255, 104, 20], [255, 160, 58], [255, 214, 130]]) / 255.0
     srgb = np.stack([np.interp(u, stops, cols[:, c]) for c in range(3)], -1)

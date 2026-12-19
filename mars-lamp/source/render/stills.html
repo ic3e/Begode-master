@@ -145,7 +145,10 @@ const FR=[
    txt(`Ø200 or Ø${D}: the size difference`,`Ø${D} mm is the biggest globe a K2 Plus can print (it stands ${(M.neck_top+M.R_IN+3.2).toFixed(0)} mm tall on the bed)`);
    labels([{at:new THREE.Vector3(0,-100,0).add(small.position),x:330,y:1180,t:'Ø200 mm<small>first design</small>',abs:true},
            {at:new THREE.Vector3(0,-M.R_IN-2,0).add(lamp.position),x:1520,y:1300,t:`Ø${D} mm<small>largest for the K2 Plus</small>`,abs:true}]); },
+// looking straight up from below: the bottom of the lamp is Mars' south polar cap
+ ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,0.6,0); cam.up.set(0,0,-1); cam.position.set(0,-640*S,0.01); cam.lookAt(0,0,0);
+   txt('Looking up from below: the south pole','The bottom of the lamp is Mars\' south polar cap with its swirling ice, ringed by craters'); labels([]); },
 ];
-window.NFRAMES=FR.length; window.setFrame=i=>{ wall.position.z=-900*S; lamp.position.set(0,0,0); small.position.set(0,0,0); inner.position.x=0; inner.distance=0; for(const k in parts) parts[k].position.y=0; cord.position.y=DATA.meta.cap_top+1200; FR[i](); lamp.updateMatrixWorld(true); FR[i](); composer.render(); };
+window.NFRAMES=FR.length; window.setFrame=i=>{ cam.up.set(0,1,0); wall.position.z=-900*S; lamp.position.set(0,0,0); small.position.set(0,0,0); inner.position.x=0; inner.distance=0; for(const k in parts) parts[k].position.y=0; cord.position.y=DATA.meta.cap_top+1200; FR[i](); lamp.updateMatrixWorld(true); FR[i](); composer.render(); };
 window.READY=true;
 </script></body></html>

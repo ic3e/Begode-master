@@ -22,9 +22,14 @@ DATA = os.environ.get('MARS_DATA', os.path.join(os.path.dirname(os.path.abspath(
 GLOBE_D = float(os.environ.get('MARS_D', 330))
 R_IN = GLOBE_D / 2 - 2.2    # inner (smooth) radius of the globe (Ø200 -> 97.8)
 S = R_IN / 97.8             # scale against the first, 200 mm design
-# wall: brightest .. darkest. The big globe uses a thinner range: ~165 g lighter and brighter, a little less contrast.
-# MARS_T="0.8,3.2" overrides (the test tile shows 0.8-3.2, 0.6-2.6 and 0.6-2.2 side by side).
-T_MIN, T_MAX = map(float, os.environ.get('MARS_T', '0.6,2.6' if GLOBE_D > 250 else '0.8,3.2').split(','))
+# Wall: thin = bright, thick = dark. The first design (0.8-3.2 mm, map as is) was too faint in the very translucent
+# red PETG: one region only used ~1 mm of the range. Now each region's detail is boosted by how flat it is (adaptive
+# local contrast: quiet areas such as the polar ice get more, busy ones less), the brightest areas are rolled off so
+# their detail stays visible, the range is 0.6-8.4 mm and GAMMA keeps most of the wall thin with only dark features
+# thick. Together: ~4.3x the wall variation of the first design, at the same weight.
+T_MIN, T_MAX = map(float, os.environ.get('MARS_T', '0.6,8.4').split(','))
+GAMMA = float(os.environ.get('MARS_GAMMA', 3.0))
+BOOST = dict(target=0.40, gmax=8.0, fine=1.4, large=0.8, knee=0.62, rolloff=0.35, k=1.3)
 T_COLLAR = 3.0              # plain, strong wall under the cap
 COLLAR_DEG = (22.0, 27.0)   # polar angle where the map fades in (just outside the cap's rim)
 GEO_K = int(os.environ.get('GEO_K', max(320, 8 * round(2.65 * R_IN / 8))))   # geodesic frequency: ~0.33 mm (200) .. 0.40 mm (330) triangles
@@ -61,7 +66,7 @@ BULB_LIGHT = 45.0
 RING_OD, RING_H = 38.0, 7.0
 RING_CLR = 0.35
 TAG = f'{GLOBE_D:.0f}mm'
-TILE_RANGES = ((0.8, 3.2), (0.6, 2.6), (0.6, 2.2))   # test tile: 1, 2 and 3 dots
+TILE_RANGES = ((0.6, 8.4), (0.6, 10.0), (0.6, 11.6))   # test tile: ~4x (the globe), ~5x, ~6x the first design = 1, 2, 3 dots
 
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
@@ -124,6 +129,33 @@ def load_B():
     from PIL import Image; Image.MAX_IMAGE_PIXELS = None
     return np.asarray(Image.open(MAP_PNG), np.float32) / 255.0
 
+def blur_deg(A, sdeg):
+    """Gaussian blur with sigma in degrees of arc on the sphere (wider in x towards the poles)."""
+    H, W = A.shape; sy = sdeg / 180 * H; out = np.empty_like(A)
+    for r0 in range(0, H, 32):
+        c = max(np.cos(np.radians(90 - (r0 + 16) * 180 / H)), 0.02)
+        out[r0:r0 + 32] = ndimage.gaussian_filter1d(A[r0:r0 + 32], min(sy / c, W / 4), axis=1, mode='wrap')
+    return ndimage.gaussian_filter1d(out, sy, axis=0, mode='nearest')
+
+_SHAPED = []
+def shaped_B():
+    """The map with adaptive local contrast, softly clipped to 0..1 (1 = bright = thin wall)."""
+    if not _SHAPED:
+        p = BOOST; B = load_B().astype(np.float32)
+        G1 = blur_deg(B, 0.35); G2 = blur_deg(B, 4.0)                  # fine / regional / planet-scale split
+        SD = np.sqrt(blur_deg((B - G2) ** 2, 2.0))                     # how much detail an area already has
+        g = np.clip(p['target'] / np.maximum(SD, 0.03), 1.0, p['gmax'])
+        L = 0.5 + p['large'] * (G2 - 0.5)
+        L = np.where(L > p['knee'], p['knee'] + p['rolloff'] * (L - p['knee']), L)   # room for detail in bright areas
+        x = L + g * ((G1 - G2) + p['fine'] * (B - G1)); k = p['k']
+        _SHAPED.append(np.clip(0.5 + 0.5 * np.tanh(2 * k * (x - 0.5)) / np.tanh(k), 0, 1).astype(np.float32))
+    return _SHAPED[0]
+
+def wall(x, tmin=None, tmax=None):
+    """Wall thickness for map value x (1 = bright)."""
+    tmin = T_MIN if tmin is None else tmin; tmax = T_MAX if tmax is None else tmax
+    return tmin + (tmax - tmin) * (1 - np.clip(x, 0, 1)) ** GAMMA
+
 def prefilter(B, R=None, sigma_mm=SIGMA_MM):
     R = R or R_IN + 2.0
     H, W = B.shape
@@ -146,7 +178,7 @@ def sample(Bf, P):
     return ndimage.map_coordinates(Bx, [np.clip(y, 0, H - 1), np.mod(x, W)], order=1, mode='nearest')
 
 def thickness_of(Bval, P):
-    t = T_MAX - (T_MAX - T_MIN) * np.clip(Bval, 0, 1)
+    t = wall(Bval)
     polar = np.degrees(np.arccos(np.clip(P[:, 2], -1, 1)))
     w = smoothstep(COLLAR_DEG[0], COLLAR_DEG[1], polar)
     return T_COLLAR * (1 - w) + t * w
@@ -210,7 +242,7 @@ def revolve(pts, segs=256):
 # ---------------------------------------------------------------- parts
 def make_globe(k=GEO_K, return_t=False, inner_segs=720):
     P, F = geodesic(k)
-    Bf = prefilter(load_B())
+    Bf = prefilter(shaped_B())
     t = thickness_of(sample(Bf, P), P)
     outer = to_manifold(P * (R_IN + t)[:, None], F)
     inner = mf.Manifold.sphere(R_IN, inner_segs)
@@ -354,11 +386,11 @@ def litho_patch(lon=-70.0, lat=-8.0, w=40.0, h=40.0, tmin=T_MIN, tmax=T_MAX, k=N
     a, bb = np.radians(-lon), np.radians(lat)
     Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
     Ry = np.array([[np.cos(bb), 0, np.sin(bb)], [0, 1, 0], [-np.sin(bb), 0, np.cos(bb)]])
-    Bf = prefilter(load_B())
+    Bf = prefilter(shaped_B())
     Q = P @ (Ry @ Rz).T                             # rotated directions; the map is sampled at the original P
     sel_f = np.all(Q[F][:, :, 0] > 0.90, axis=1)    # only the faces facing +x (keeps the mesh small)
     used = np.unique(F[sel_f]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
-    t = tmax - (tmax - tmin) * np.clip(sample(Bf, P[used]), 0, 1)
+    t = wall(sample(Bf, P[used]), tmin, tmax)
     # close the patch into a solid (outer = displaced, inner pushed 8 mm in), then cut the shell with a box
     Fo = remap[F[sel_f]]; n = len(used)
     V = np.concatenate([Q[used] * (R_IN + t)[:, None], Q[used] * (R_IN - 8.0)])
@@ -372,13 +404,14 @@ def litho_patch(lon=-70.0, lat=-8.0, w=40.0, h=40.0, tmin=T_MIN, tmax=T_MAX, k=N
     return tile.rotate([180, 0, 0])                 # north down, like the globe on the bed
 
 def make_litho_tile(w=40.0, h=40.0, gap=4.0):
-    """Valles Marineris three times, at the wall ranges in TILE_RANGES (left to right: 1, 2, 3 dots on the foot),
+    """Valles Marineris three times, at the wall ranges in TILE_RANGES (1, 2, 3 dots on the foot),
     standing on one foot. Hold it to a lit bulb and pick the one you like."""
     tiles = [litho_patch(w=w, h=h, tmin=a, tmax=c).translate([0, (i - 1) * (w + gap), 0]) for i, (a, c) in enumerate(TILE_RANGES)]
     m = mf.Manifold.batch_boolean(tiles, mf.OpType.Add)
     bx = m.bounding_box(); W3 = 3 * w + 2 * gap
-    foot = mf.Manifold.cube([16, W3, 3.0]).translate([bx[0] - 5, -W3 / 2, bx[2] - 3.0])
-    dots = [mf.Manifold.sphere(1.4, 24).translate([bx[0] - 1.5, (i - 1) * (w + gap) + (j - i / 2) * 4.0, bx[2]])
+    depth = (bx[3] - bx[0]) + 10.0                    # under the whole curved piece, 5 mm in front and behind
+    foot = mf.Manifold.cube([depth, W3, 3.5]).translate([bx[0] - 5, -W3 / 2, bx[2] - 3.0])   # 0.5 mm into the pieces
+    dots = [mf.Manifold.sphere(1.4, 24).translate([bx[0] - 2.5, (i - 1) * (w + gap) + (j - i / 2) * 4.0, bx[2] + 0.5])
             for i in range(3) for j in range(i + 1)]
     return check(m + foot + mf.Manifold.batch_boolean(dots, mf.OpType.Add), 'tile')
 
