@@ -1,9 +1,9 @@
 """Meshes and textures for the interactive viewer (../viewer): run after tex_export.py.
 
-parts.bin holds every mesh as 16-bit quantised positions (in its own bounding box) + 16-bit indices (32-bit past 65535 vertices);
-parts.json says where each one starts. The globe itself is a textured sphere in the viewer.
+parts.json holds every mesh (base64, in 'data') as 16-bit quantised positions (in its own bounding box) + 16-bit indices (32-bit past 65535 vertices);
+'meshes' says where each one starts. The globe itself is a textured sphere in the viewer.
 """
-import os, json, numpy as np
+import os, json, base64, numpy as np
 from PIL import Image
 import build as b
 
@@ -30,9 +30,8 @@ if __name__ == '__main__':
     g = b.make_globe(k=96, inner_segs=192)        # light version: the cut-away only
     blob, head = pack([('cap', cap), ('hanger', hanger), ('ring', ring_at), ('holder', hold), ('bulb', bulb),
                        ('globe_cut', keep(g)), ('cap_cut', keep(cap)), ('hanger_cut', keep(hanger)), ('ring_cut', keep(ring_at))])
-    open(f'{OUT}/parts.bin', 'wb').write(blob)
     meta = dict(R_IN=b.R_IN, bulb_z=zc, cap_top=b.CAP_PLATE[1], plate_top=b.PLATE_TOP, bytes=len(blob))
-    json.dump(dict(meshes=head, meta=meta), open(f'{OUT}/parts.json', 'w'))
+    json.dump(dict(meshes=head, meta=meta, data=base64.b64encode(blob).decode()), open(f'{OUT}/parts.json', 'w'))
     for n in ('glow', 'day'):
         Image.open(f'{TEX}/{n}_4k.jpg').save(f'{OUT}/{n}_4k.jpg', quality=88, optimize=True)
     Image.open(f'{TEX}/normal_4k.png').convert('RGB').save(f'{OUT}/normal_4k.jpg', quality=88, optimize=True)

@@ -284,7 +284,7 @@ for(const v of ['lit','day','cut','parts']) $('m-'+v).addEventListener('click',(
 $('spin').addEventListener('click',()=>{ spin=!spin; $('spin').setAttribute('aria-pressed',spin); spinOn=spin&&VIEWS[view].spin; });
 
 // load files, with progress
-const FILES=[['parts.json',1219],['parts.bin',4967604],['glow_4k.jpg',1253395],['day_4k.jpg',620272],['normal_4k.jpg',2770108]];
+const FILES=[['parts.json',6624703],['glow_4k.jpg',1253395],['day_4k.jpg',620272],['normal_4k.jpg',2770108]];
 const TOTAL=FILES.reduce((a,f)=>a+f[1],0), got={};
 function prog(){ const s=Object.values(got).reduce((a,b)=>a+b,0); $('lp').style.width=Math.min(100,s/TOTAL*100)+'%';
   $('lt').textContent=`${(s/1e6).toFixed(1)} of ${(TOTAL/1e6).toFixed(1)} MB`; }
@@ -295,9 +295,10 @@ const tex=(blob,srgb)=>new Promise((ok,no)=>new T.TextureLoader().load(URL.creat
   t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy()); ok(t); },undefined,no));
 const M={};
 prog(); fit(); requestAnimationFrame(loop);
-Promise.all([grab('parts.json').then(b=>b.text()).then(JSON.parse),grab('parts.bin').then(b=>b.arrayBuffer()),
+Promise.all([grab('parts.json').then(b=>b.text()).then(JSON.parse),
   grab('glow_4k.jpg').then(b=>tex(b,true)),grab('day_4k.jpg').then(b=>tex(b,true)),grab('normal_4k.jpg').then(b=>tex(b,false))])
-.then(([J,bin,glow,day,nrm])=>{
+.then(([J,glow,day,nrm])=>{
+  const s=atob(J.data), bin=new ArrayBuffer(s.length), u8=new Uint8Array(bin); for(let i=0;i<s.length;i++) u8[i]=s.charCodeAt(i);
   L.glow=glow; L.day=day; petg.normalMap=nrm; META=J.meta;
   const mats={cap:black,hanger:grey,ring:ringMat,holder:whitePl,bulb:bulbMat,globe_cut:cutMat,cap_cut:black,hanger_cut:grey,ring_cut:ringMat};
   for(const [n,h] of Object.entries(J.meshes)){
