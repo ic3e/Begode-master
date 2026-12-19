@@ -3,7 +3,7 @@
 Frame (hanging): z up, globe centre at the origin, Mars' north pole at +z (where the cord comes in).
 
 Parts
-  globe   - 200 mm lithophane shell (0.8 .. 3.2 mm wall), threaded neck at the north pole
+  globe   - lithophane shell, Ø330 mm by default (0.8 .. 3.2 mm wall), threaded neck at the north pole
   cap     - screws onto the neck, clamps the hanger's flange; cord hole + vents
   hanger  - tube hanging in the neck; the E14 holder sits on its floor so the bulb is at the globe's centre
   ring    - E14 shade ring (nut) for the holder's 27.5 mm thread, in case the cord came without one
@@ -16,31 +16,38 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.environ.get('MARS_DATA', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data'))
 
 # ---------------------------------------------------------------- parameters
-R_IN = 97.8                 # inner (smooth) radius of the globe
+# Size: MARS_D is the globe's outer diameter in mm. 330 is the largest that prints on a K2 Plus
+# (350 mm build height: the globe stands on its neck, ~338 mm tall). The neck, cap and hanger scale
+# with the globe; the lithophane wall, threads and E14 parts keep their real sizes.
+GLOBE_D = float(os.environ.get('MARS_D', 330))
+R_IN = GLOBE_D / 2 - 2.2    # inner (smooth) radius of the globe (Ø200 -> 97.8)
+S = R_IN / 97.8             # scale against the first, 200 mm design
 T_MIN, T_MAX = 0.8, 3.2     # wall: brightest .. darkest
 T_COLLAR = 3.0              # plain, strong wall under the cap
-COLLAR_DEG = (22.0, 27.0)   # polar angle where the map fades in
-GEO_K = int(os.environ.get('GEO_K', 320))   # geodesic frequency (k=320: ~0.33 mm triangles, 2 M faces)
-SIGMA_MM = 0.20             # map pre-filter (anti-alias to the mesh spacing)
+COLLAR_DEG = (22.0, 27.0)   # polar angle where the map fades in (just outside the cap's rim)
+GEO_K = int(os.environ.get('GEO_K', max(320, 8 * round(2.65 * R_IN / 8))))   # geodesic frequency: ~0.33 mm (200) .. 0.40 mm (330) triangles
+SIGMA_MM = 0.20 * max(1.0, 2.65 * R_IN / 320) # map pre-filter (anti-alias to the mesh spacing)
 
 # neck / cap thread: 4 mm pitch, 45 deg flanks, right hand
 P_NECK, D_NECK = 4.0, 1.6
-NECK_BORE_R = 27.75         # 55.5 mm hole: a G45 / C35 bulb and the hanger pass through
-NECK_ROOT_R = 30.4          # thread root; crest = 32.0 (M64-ish)
-NECK_Z0, NECK_TOP = 94.5, 110.0
-NECK_THREAD = (97.6, 98.8, 108.6, 109.4)   # fade in .. full .. full .. fade out
+NECK_BORE_R = round(27.75 * S, 2)            # 55.5 mm hole at Ø200: the bulb and the hanger pass through
+NECK_ROOT_R = round(NECK_BORE_R + 2.65 + 0.5 * (S - 1), 2)   # thread root; crest = root + 1.6
+_zj = np.sqrt((R_IN + T_COLLAR) ** 2 - NECK_ROOT_R ** 2)       # where the neck meets the globe's surface
+NECK_TOP = round(float(_zj) + 13.9, 1)       # 110.0 at Ø200
+NECK_Z0 = NECK_TOP - 15.5
+NECK_THREAD = tuple(NECK_TOP - d for d in (12.4, 11.2, 1.4, 0.6))   # fade in .. full .. full .. fade out
 CLR_THREAD = 0.45           # radial clearance cap <-> neck (PETG)
 
-CAP_R = 37.0
+CAP_R = round(37.0 * S, 1)
 CAP_GAP = 1.6               # gap between cap skirt and globe surface
-CAP_PLATE = (113.0, 117.0)  # inner face (clamps the hanger flange) .. top
-CAP_CBORE_R = 31.2
+CAP_PLATE = (NECK_TOP + 3.0, NECK_TOP + 7.0)  # inner face (clamps the hanger flange) .. top
 CORD_R = 4.5                # 9 mm cord hole
-VENT_R, VENT_N, VENT_AT = 1.8, 6, 17.0
+VENT_R, VENT_N, VENT_AT = round(1.8 * S, 1), 6, round(17.0 * S, 1)
 
 HANGER_R_IN, HANGER_R_OUT = 23.5, 26.0      # 47 mm inside: the holder's flange (~42-43 mm) drops in
-FLANGE_R = 30.0                              # rests on the neck rim, under the cap plate
-PLATE_TOP, PLATE_T = 58.0, 3.5               # E14 holder flange sits on z = 58
+FLANGE_R = NECK_ROOT_R - 0.4                 # rests on the neck rim, under the cap plate
+CAP_CBORE_R = FLANGE_R + 1.2
+PLATE_TOP, PLATE_T = 58.0, 3.5               # E14 holder flange sits on z = 58 (bulb centre 5 mm below the globe's)
 HOLE_E14_R = 14.25                           # 28.5 mm hole for the 27.5 mm thread
 
 # E14 holder (measured): thread 27.5 mm OD, tip lip 25.8 mm, pitch ~2 mm, ~30 mm of thread below the flange
@@ -48,6 +55,7 @@ E14_MAJOR_R, E14_TIP_R, E14_P = 27.5 / 2, 25.8 / 2, 2.0
 E14_LEN = 30.0
 RING_OD, RING_H = 38.0, 7.0
 RING_CLR = 0.35
+TAG = f'{GLOBE_D:.0f}mm'
 
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
@@ -110,7 +118,8 @@ def load_B():
     from PIL import Image; Image.MAX_IMAGE_PIXELS = None
     return np.asarray(Image.open(MAP_PNG), np.float32) / 255.0
 
-def prefilter(B, R=100.0, sigma_mm=SIGMA_MM):
+def prefilter(B, R=None, sigma_mm=SIGMA_MM):
+    R = R or R_IN + 2.0
     H, W = B.shape
     px = 2 * np.pi * R / W
     sy = sigma_mm / px
@@ -181,13 +190,13 @@ def neck_solid():
         r = NECK_ROOT_R + thread_h(z, th, P_NECK, D_NECK) * neck_thread_fade(z)
         zc = NECK_TOP - 0.6                     # 0.6 mm chamfer on the rim's outer edge (the thread has run out by then)
         return np.where(z > zc, np.minimum(r, NECK_ROOT_R - (z - zc)), r)
-    return radial_tube(r_out, NECK_BORE_R - 0.5, NECK_Z0, NECK_TOP, n_th=360, dz=0.1)
+    return radial_tube(r_out, NECK_BORE_R - 0.5, NECK_Z0, NECK_TOP, n_th=int(360 * S), dz=0.1)
 
 def cap_thread_cutter():
     r0 = NECK_ROOT_R + CLR_THREAD
     def r_out(th, z):
         return r0 + thread_h(z, th, P_NECK, D_NECK)     # full-depth groove all the way (the neck fades, the cap doesn't)
-    return radial_tube(r_out, None, 88.0, NECK_TOP + 0.3, n_th=360, dz=0.1)
+    return radial_tube(r_out, None, NECK_Z0 - 6.5, NECK_TOP + 0.3, n_th=int(360 * S), dz=0.1)
 
 def revolve(pts, segs=256):
     return mf.Manifold.revolve(mf.CrossSection([np.asarray(pts, float)]), segs)
@@ -201,7 +210,7 @@ def make_globe(k=GEO_K, return_t=False, inner_segs=720):
     inner = mf.Manifold.sphere(R_IN, inner_segs)
     shell = outer - inner
     neck = neck_solid()
-    bore = mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, 360).translate([0, 0, 80])
+    bore = mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, int(360 * S)).translate([0, 0, NECK_Z0 - 14.5])
     g = check((shell + neck) - bore, 'globe')
     return (g, P, t) if return_t else g
 
@@ -220,7 +229,7 @@ def make_cap():
     prof += [(CAP_R, z) for z in zs] + [(CAP_R, zt - ch), (CAP_R - ch, zt), (0, zt)]
     body = revolve(prof, 360)
     # decorative twisted grooves (like the test print): 36 starts, 0.6 mm deep
-    NG, DEPTH, TW = 36, 0.6, np.radians(40) / 14.0
+    NG, DEPTH, TW = int(round(36 * S)), 0.6, np.radians(40) / 14.0 / S
     zlo, zhi = cap_bottom_z(CAP_R - 0.8) + 2.0, zt - ch - 1.0
     def warp(v):
         v = np.asarray(v)
@@ -232,7 +241,7 @@ def make_cap():
     body = body.warp_batch(warp)
     cut = cap_thread_cutter()
     cbore = mf.Manifold.cylinder(CAP_PLATE[0] - (NECK_TOP - 0.4), CAP_CBORE_R, CAP_CBORE_R, 256).translate([0, 0, NECK_TOP - 0.4])
-    bottom_clear = mf.Manifold.cylinder(10, NECK_ROOT_R + CLR_THREAD, NECK_ROOT_R + CLR_THREAD, 256).translate([0, 0, 88])
+    bottom_clear = mf.Manifold.cylinder(10, NECK_ROOT_R + CLR_THREAD, NECK_ROOT_R + CLR_THREAD, 256).translate([0, 0, NECK_Z0 - 6.5])
     cord = revolve([(0, CAP_PLATE[0] - 1), (CORD_R + 0.8, CAP_PLATE[0] - 1), (CORD_R + 0.8, CAP_PLATE[0]),
                     (CORD_R, CAP_PLATE[0] + 0.8), (CORD_R, zt - 0.8), (CORD_R + 0.8, zt), (CORD_R + 0.8, zt + 1), (0, zt + 1)], 96)
     vents = [mf.Manifold.cylinder(10, VENT_R, VENT_R, 32).translate([VENT_AT * np.cos(a), VENT_AT * np.sin(a), CAP_PLATE[0] - 2])
@@ -242,13 +251,21 @@ def make_cap():
 
 def make_hanger():
     zb = PLATE_TOP - PLATE_T
-    prof = [(HOLE_E14_R + 0.5, zb), (HANGER_R_OUT, zb), (HANGER_R_OUT, NECK_TOP - 1.5),
-            (27.5, NECK_TOP), (FLANGE_R, NECK_TOP), (FLANGE_R, NECK_TOP + 3.0), (HANGER_R_IN, NECK_TOP + 3.0),
+    rc = NECK_BORE_R - 0.25                      # the 45-degree cone reaches the bore's edge at the rim
+    zc0 = NECK_TOP - (rc - HANGER_R_OUT)
+    if NECK_TOP - zc0 > 4:                       # bigger globes: a 2.5 mm thick cone, not a solid ring
+        ti = HANGER_R_OUT - 2.5 * 2 ** 0.5
+        r_top = min(FLANGE_R - 3.5, ti + (NECK_TOP + 3.0 - zc0))
+        inner = [(r_top, NECK_TOP + 3.0), (HANGER_R_IN, zc0 + (HANGER_R_IN - ti))]
+    else:
+        inner = [(HANGER_R_IN, NECK_TOP + 3.0)]
+    prof = [(HOLE_E14_R + 0.5, zb), (HANGER_R_OUT, zb), (HANGER_R_OUT, zc0),
+            (rc, NECK_TOP), (FLANGE_R, NECK_TOP), (FLANGE_R, NECK_TOP + 3.0)] + inner + [
             (HANGER_R_IN, PLATE_TOP), (HOLE_E14_R + 0.5, PLATE_TOP), (HOLE_E14_R, PLATE_TOP - 0.5), (HOLE_E14_R, zb + 0.5)]
     h = revolve(prof, 256)
     # three windows with 45-degree pointed tops (print without support), for air and fingers
     wins = []
-    w, z0, zs = 24.0, PLATE_TOP + 5.0, 90.0
+    w, z0, zs = 24.0, PLATE_TOP + 5.0, zc0 - 18.5
     poly = np.array([(-w / 2, z0), (w / 2, z0), (w / 2, zs), (0, zs + w / 2), (-w / 2, zs)])
     # polygon (tangent, z) extruded radially: local (x, y, z) -> world (z + 20, x, y)
     win = mf.Manifold.extrude(mf.CrossSection([poly]), 12.0).transform(np.array([[0, 0, 1, 20.0], [1, 0, 0, 0], [0, 1, 0, 0]]))
@@ -314,10 +331,10 @@ def write_stl(path, V, F):
 
 
 # ---------------------------------------------------------------- test prints
-def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=320):
+def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=None):
     """A curved 64 x 64 mm piece of the globe around Valles Marineris, standing as the globe prints
     (wall vertical, north down), on a small foot. Print it first and hold it to a bulb."""
-    P, F = geodesic(k)
+    P, F = geodesic(k or GEO_K)
     # rotate the sphere so (lat, lon) comes to +x on the equator, then cut there only
     a, bb = np.radians(-lon), np.radians(lat)
     Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
@@ -352,6 +369,6 @@ def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=320):
 
 def make_neck_test():
     """The globe's threaded neck alone (15 mm), rim down as it prints, to try the cap on before the big print."""
-    n = neck_solid() - mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, 360).translate([0, 0, 80])
-    n = n.trim_by_plane([0, 0, 1], 96.0)
+    n = neck_solid() - mf.Manifold.cylinder(40, NECK_BORE_R, NECK_BORE_R, int(360 * S)).translate([0, 0, NECK_Z0 - 14.5])
+    n = n.trim_by_plane([0, 0, 1], NECK_Z0 + 1.5)
     return check(n, 'neck_test')

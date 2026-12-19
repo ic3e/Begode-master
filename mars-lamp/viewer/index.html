@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mars pendant lamp</title>
-<meta name="claude:search" content="Interactive 3D model of a 3D-printed Mars pendant lamp: a 200 mm red PETG lithophane globe made from NASA elevation and photo maps, with a black threaded cap and an E14 bulb hanger. Drag to turn the planet, switch the lamp on and off, cut it open or pull the parts apart. Below are the parts, print settings and assembly steps, like a product page and build guide in one.">
+<meta name="claude:search" content="Interactive 3D model of a 3D-printed Mars pendant lamp: a 330 mm red PETG lithophane globe made from NASA elevation and photo maps, with a black threaded cap and an E14 bulb hanger. Drag to turn the planet, switch the lamp on and off, cut it open or pull the parts apart. Below are the parts, print settings and assembly steps, like a product page and build guide in one.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -72,7 +72,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
   <canvas id="c" aria-label="3D model of the Mars lamp; drag to turn it"></canvas>
   <div id="tags"></div>
   <div id="load">Loading the lamp<b><i id="lp"></i></b><span id="lt"></span></div>
-  <div id="top"><h1>Mars pendant lamp</h1><p>A 200 mm lithophane globe in red PETG. Thin wall glows, thick wall stays dark, so NASA's real relief and markings light up.</p></div>
+  <div id="top"><h1>Mars pendant lamp</h1><p>A 330 mm lithophane globe in red PETG, the largest a K2 Plus can print. Thin wall glows, thick wall stays dark, so NASA's real relief and markings light up.</p></div>
   <div id="hint">Drag to turn</div>
   <div id="bar" role="group" aria-label="View">
     <button id="m-lit" aria-pressed="true">Lamp on</button>
@@ -85,10 +85,10 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 
 <section class="band" style="padding-block:0;border-bottom:1px solid var(--line)">
   <div class="wrap figs">
-    <div><b>Ø200 mm</b><span>globe, hangs from your E14 cord</span></div>
+    <div><b>Ø330 mm</b><span>globe, 337 mm tall on the 350 mm bed</span></div>
     <div><b>0.8–3.2 mm</b><span>wall: bright areas thin, dark areas thick</span></div>
-    <div><b>405 g</b><span>PETG for all four parts</span></div>
-    <div><b>4–6 W</b><span>E14 LED, warm white, never a hot bulb</span></div>
+    <div><b>889 g</b><span>red PETG for the globe: a full 1 kg spool</span></div>
+    <div><b>7–9 W</b><span>E14 LED, warm white, never a hot bulb</span></div>
   </div>
 </section>
 
@@ -110,7 +110,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 <section class="band panel">
   <div class="wrap">
     <h2>Print it</h2>
-    <p>Start with the two small tests. They take an hour or two and tell you whether your red PETG and your printer's thread fit match before the 12–18 hour globe.</p>
+    <p>Start with the two small tests. They take an hour or two and tell you whether your red PETG and your printer's thread fit match before the globe, which takes about 35–45 hours. Weights are for solid parts; the cap and hanger come out lighter with normal infill.</p>
     <div class="scroll"><table class="stack">
       <thead><tr><th>Part</th><th>Filament</th><th>Weight</th><th>Lies on the bed</th><th>Layer</th></tr></thead>
       <tbody id="parts"></tbody>
@@ -140,36 +140,38 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
         <li><b class="acc">Holder flange under Ø46 mm.</b> The hanger tube is Ø47 mm inside. I took the flange size from the photos; please measure it.</li>
         <li><b class="acc">About 30 mm of thread.</b> Read from your photos. The floor and ring need 11 mm of it; a different length only moves the bulb up or down a little.</li>
         <li><b>Shade ring.</b> If your cord came with its ring, use that one. The printed ring's 2 mm pitch was read from your photos, so try it on the holder before relying on it.</li>
+        <li><b class="acc">Cord load about 1.1 kg.</b> The finished lamp weighs about 1.1 kg (less with infill in the cap and hanger). Check the maximum load printed on your cord's pack.</li>
         <li><b>Cap fit.</b> Screw the cap onto the neck test. It should turn by hand with a little play. Too tight: print the cap at 100.5%.</li>
       </ul>
     </div>
     <div>
       <h2>Bulb and safety</h2>
-      <p>Use an E14 G45 frosted LED, 4–6 W, warm white (2700 K). PETG softens at about 75 °C, so never use an incandescent or halogen bulb.</p>
+      <p>Use a frosted E14 LED, 7–9 W (about 806 lm), warm white (2700 K). The bigger globe needs more light than the small one for the same glow. Any shape up to about Ø85 mm passes the neck. PETG softens at about 75 °C, so never use an incandescent or halogen bulb.</p>
       <p>Connect the cord to the ceiling only with the power off at the breaker. If you are unsure about mains wiring, have an electrician do it.</p>
     </div>
   </div>
 </section>
 
 <footer class="band"><div class="wrap">
-  Map data: NASA / MGS MOLA elevation and Viking MDIM 2.1 mosaic via OpenPlanetaryMap; poles from Solar System Scope (CC BY 4.0). Print files: <b>mars-lamp/print</b> in the Begode-master repo.
+  Map data: NASA / MGS MOLA elevation and Viking MDIM 2.1 mosaic via OpenPlanetaryMap; poles from Solar System Scope (CC BY 4.0). Print files: <b>mars-lamp/print/330mm</b> in the Begode-master repo; a smaller Ø200 mm version (405 g, about 15 hours) is in <b>print/200mm</b>.
 </div></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script>
 {
 const PARTS=[
-  ['Test tile','your red PETG','15 g','standing on its foot','0.12 mm','Valles Marineris, 64 × 64 mm. Hold it to the bulb: shows your contrast.'],
-  ['Neck test','your red PETG','11 g','rim down','0.12 mm','The globe\'s thread. Screw the cap on it.'],
-  ['Globe','your red PETG','327 g','neck down, with a brim','0.12 mm','2.3 M triangles, 3MF.'],
-  ['Cap','black PETG','44 g','top down','0.2 mm','Twisted grooves like your test print.'],
-  ['Hanger','black PETG','29 g','floor down','0.2 mm','Holds the E14 holder.'],
+  ['Test tile','your red PETG','14 g','standing on its foot','0.12 mm','Valles Marineris, 64 × 64 mm. Hold it to the bulb: shows your contrast.'],
+  ['Neck test','your red PETG','19 g','rim down','0.12 mm','The globe\'s Ø102 mm thread. Screw the cap on it.'],
+  ['Globe','your red PETG','889 g','neck down, with a brim','0.12 mm','330 × 330 × 337 mm on the bed; 4 M triangles, 3MF.'],
+  ['Cap','black PETG','145 g','top down','0.2 mm','Ø123 mm, twisted grooves like your test print.'],
+  ['Hanger','black PETG','60 g','floor down','0.2 mm','Holds the E14 holder at the centre.'],
   ['Shade ring','any PETG','5 g','flat','0.16 mm','Only if your cord has none.'],
 ];
 const SET=[
   ['Layer height','0.12 mm'],['Wall loops','10, so the wall is solid walls (infill 100% as backup)'],['Wall generator','Arachne'],
   ['Outer wall','60 mm/s, inner walls 120 mm/s'],['Seam','Rear, or scarf seam'],['Supports','None. If the first overhang curls: tree supports, build plate only, 20° threshold'],
-  ['Brim','15 mm outer brim on textured PEI'],['Cooling','Full fan after layer 3'],['Chamber','Lid open or chamber heat off for PETG'],['Time','About 12–18 h; the slicer will tell'],
+  ['Brim','15 mm outer brim on textured PEI'],['Cooling','Full fan after layer 3'],['Chamber','Lid open or chamber heat off for PETG'],
+  ['Filament','889 g: start on a full 1 kg spool, or put a second spool from the same batch in the CFS'],['Time','About 35–45 h; the slicer will tell'],
 ];
 const STEPS=[
   'Push the E14 holder down through the hanger from the top. Its flange rests on the floor.',
@@ -210,7 +212,7 @@ const bulbMat=new T.MeshStandardMaterial({color:0xf4f1ea,roughness:0.3,emissive:
 const cutMat=new T.MeshPhysicalMaterial({color:0xe2531f,roughness:0.5,side:T.DoubleSide});
 const cordMat=new T.MeshStandardMaterial({color:0xf2f0ea,roughness:0.6});
 const petg=new T.MeshPhysicalMaterial({roughness:0.42,clearcoat:0.25,clearcoatRoughness:0.5,emissive:0xffffff,emissiveIntensity:0,sheen:0.4,sheenColor:new T.Color(0xff8a50)});
-const globe=new T.Mesh(new T.SphereGeometry(99.8,256,128),petg); lamp.add(globe);
+const globe=new T.Mesh(new T.SphereGeometry(1,256,128),petg); globe.scale.setScalar(99.8); lamp.add(globe);
 const hemi=new T.HemisphereLight(0xe8eef6,0x30333a,0); scene.add(hemi);
 const key=new T.DirectionalLight(0xffffff,0); key.position.set(-700,900,900); scene.add(key);
 const fill=new T.DirectionalLight(0xdfe8ff,0); fill.position.set(800,200,600); scene.add(fill);
@@ -224,23 +226,30 @@ halo.scale.set(470,470,1); scene.add(halo);
 const cord=new T.Mesh(new T.CylinderGeometry(3.1,3.1,1600,20),cordMat); lamp.add(cord);
 const cordIn=new T.Mesh(new T.CylinderGeometry(3.1,3.1,1,20),cordMat); lamp.add(cordIn);
 
-const VIEWS={
-  lit:{lamp:true,lit:true,show:['globe','cap','cord'],tgt:[0,-6,0],th:0.53,ph:1.83,size:300,spin:true},
-  day:{lamp:true,lit:false,show:['globe','cap','cord'],tgt:[0,-6,0],th:0.53,ph:1.83,size:300,spin:true},
-  cut:{lit:false,show:['globe_cut','cap_cut','hanger_cut','ring_cut','holder','bulb','cord','cordIn'],tgt:[0,30,0],th:0,ph:1.5708,size:330,spin:false,
-    tags:[[P(-35,0,112),'Cap','black PETG, screws onto the neck'],[P(31,0,103),'Neck thread','4 mm pitch, about 3 turns'],[P(25,0,80),'Hanger','clamped by the cap'],
-          [P(-17,0,66),'E14 holder','flange on the hanger floor'],[P(18,0,52),'Shade ring','printed, or your own'],[P(-20,0,-12),'LED bulb','at the globe\'s centre'],[P(96,0,-30),'Lithophane wall','0.8–3.2 mm']]},
-  parts:{lit:false,show:['globe','cap','hanger','ring','holder','bulb','cord'],tgt:[0,190,0],th:0.03,ph:1.26,size:720,spin:true,
-    off:{cap:360,holder:330,hanger:230,ring:200,bulb:170,cord:360},
-    tags:[[P(32,0,474),'Cap','Ø74 mm · 44 g'],[P(-15,0,395),'E14 holder','your pendant cord'],[P(27,0,320),'Hanger','Ø60 mm · 29 g'],[P(-20,0,250),'Shade ring','5 g'],[P(23,0,150),'LED bulb','E14 G45, 4–6 W'],[P(-80,0,-40),'Globe','Ø200 mm · 327 g']]},
-};
+// views, sized from the model (M = parts.json meta; S = scale against the 200 mm design)
+function mkViews(M){ const S=M.S, DZ=M.neck_top-110, G=M.grams||{};
+  const off={cap:360+2*DZ,holder:330+2*DZ,hanger:230+DZ,ring:200+DZ,bulb:170+DZ,cord:360+2*DZ};
+  const top=M.cap_top+off.cap, bot=-M.R_IN-2;
+  return {
+  lit:{lit:true,show:['globe','cap','cord'],tgt:[0,-6*S,0],th:0.53,ph:1.83,size:300*S,spin:true},
+  day:{lit:false,show:['globe','cap','cord'],tgt:[0,-6*S,0],th:0.53,ph:1.83,size:300*S,spin:true},
+  cut:{lit:false,show:['globe_cut','cap_cut','hanger_cut','ring_cut','holder','bulb','cord','cordIn'],tgt:[0,30*S,0],th:0,ph:1.5708,size:330*S,spin:false,
+    tags:[[P(-(M.cap_r-2),0,M.neck_top+2),'Cap','black PETG, screws onto the neck'],[P(M.root_r+0.6,0,M.neck_top-7),'Neck thread','4 mm pitch, about 3 turns'],
+          [P(25,0,(M.plate_top+M.neck_top)/2),'Hanger','clamped by the cap'],[P(-17,0,66),'E14 holder','flange on the hanger floor'],[P(18,0,52),'Shade ring','printed, or your own'],
+          [P(-20,0,-12),'LED bulb','at the globe\'s centre'],[P(M.R_IN-1.8,0,-30*S),'Lithophane wall','0.8–3.2 mm']]},
+  parts:{lit:false,show:['globe','cap','hanger','ring','holder','bulb','cord'],tgt:[0,(top+bot)/2,0],th:0.03,ph:1.26,size:(top-bot)*1.25,spin:true,off,
+    tags:[[P(M.cap_r-5,0,M.cap_plate-2+off.cap),'Cap',`Ø${(2*M.cap_r).toFixed(0)} mm · ${G.cap} g`],[P(-15,0,M.plate_top+7+off.holder),'E14 holder','your pendant cord'],
+          [P(27,0,(M.plate_top+M.neck_top)/2+off.hanger),'Hanger',`Ø${(2*M.flange_r).toFixed(0)} mm · ${G.hanger} g`],[P(-20,0,M.plate_top-7+off.ring),'Shade ring',`${G.e14_ring} g`],
+          [P(23,0,-20+off.bulb),'LED bulb','E14, frosted'],[P(-0.8*M.R_IN,0,-0.4*M.R_IN),'Globe',`Ø${M.D} mm · ${G.globe} g`]]}};
+}
+let VIEWS=mkViews({S:1,D:200,R_IN:97.8,neck_top:110,cap_top:117,cap_plate:113,cap_r:37,root_r:30.4,flange_r:30,plate_top:58});
 let view='lit', th=0.53, ph=1.83, dist=700, tgt=new T.Vector3(), spin=!matchMedia('(prefers-reduced-motion: reduce)').matches, spinOn=spin, dirty=true, drag=null;
 $('spin').setAttribute('aria-pressed',spin);
 
 function setLit(lit){
   if(lit){ scene.environment=null; scene.background=new T.Color(0x0b0706); hemi.intensity=0.02; key.intensity=0; fill.intensity=0;
     petg.emissiveIntensity=1; petg.color.setScalar(0.05); petg.map=null; petg.emissiveMap=L.glow||null; petg.normalScale.set(0.5,0.5);
-    renderer.toneMapping=T.NoToneMapping; inner.intensity=2600000; black.color.set(0x070708); black.clearcoat=0.1; halo.visible=true; }
+    renderer.toneMapping=T.NoToneMapping; inner.intensity=2600000*(META?META.S**2:1); black.color.set(0x070708); black.clearcoat=0.1; halo.visible=true; }
   else { scene.environment=envTex; scene.background=new T.Color(0x2a2220); hemi.intensity=0.7; key.intensity=2.2; fill.intensity=0.6;
     petg.emissiveIntensity=0; petg.color.setScalar(1); petg.map=L.day||null; petg.normalScale.set(0.9,0.9);
     renderer.toneMapping=T.ACESFilmicToneMapping; inner.intensity=0; black.color.set(0x17181b); black.clearcoat=0.3; halo.visible=false; }
@@ -278,13 +287,13 @@ cv.addEventListener('pointerdown',e=>{ drag={x:e.clientX,y:e.clientY,id:e.pointe
 cv.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.id) return; th-=(e.clientX-drag.x)*0.008; ph=Math.max(0.2,Math.min(2.95,ph-(e.clientY-drag.y)*0.006));
   drag.x=e.clientX; drag.y=e.clientY; dirty=true; });
 for(const ev of ['pointerup','pointercancel']) cv.addEventListener(ev,()=>{ drag=null; });
-cv.addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); dist=Math.max(250,Math.min(3000,dist*Math.exp(e.deltaY*0.004))); dirty=true; },{passive:false});
+cv.addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); dist=Math.max(250,Math.min(5000,dist*Math.exp(e.deltaY*0.004))); dirty=true; },{passive:false});
 new ResizeObserver(()=>fit()).observe(hero);
 for(const v of ['lit','day','cut','parts']) $('m-'+v).addEventListener('click',()=>setView(v));
 $('spin').addEventListener('click',()=>{ spin=!spin; $('spin').setAttribute('aria-pressed',spin); spinOn=spin&&VIEWS[view].spin; });
 
 // load files, with progress
-const FILES=[['parts.json',6624703],['glow_4k.jpg',1253395],['day_4k.jpg',620272],['normal_4k.jpg',2770108]];
+const FILES=[['parts.json',6148831],['glow_4k.jpg',1470944],['day_4k.jpg',745690],['normal_4k.jpg',2780625]];
 const TOTAL=FILES.reduce((a,f)=>a+f[1],0), got={};
 function prog(){ const s=Object.values(got).reduce((a,b)=>a+b,0); $('lp').style.width=Math.min(100,s/TOTAL*100)+'%';
   $('lt').textContent=`${(s/1e6).toFixed(1)} of ${(TOTAL/1e6).toFixed(1)} MB`; }
@@ -299,7 +308,8 @@ Promise.all([grab('parts.json').then(b=>b.text()).then(JSON.parse),
   grab('glow_4k.jpg').then(b=>tex(b,true)),grab('day_4k.jpg').then(b=>tex(b,true)),grab('normal_4k.jpg').then(b=>tex(b,false))])
 .then(([J,glow,day,nrm])=>{
   const s=atob(J.data), bin=new ArrayBuffer(s.length), u8=new Uint8Array(bin); for(let i=0;i<s.length;i++) u8[i]=s.charCodeAt(i);
-  L.glow=glow; L.day=day; petg.normalMap=nrm; META=J.meta;
+  L.glow=glow; L.day=day; petg.normalMap=nrm; META=J.meta; VIEWS=mkViews(META);
+  globe.scale.setScalar(META.R_IN+2); halo.scale.set(470*META.S,470*META.S,1);
   const mats={cap:black,hanger:grey,ring:ringMat,holder:whitePl,bulb:bulbMat,globe_cut:cutMat,cap_cut:black,hanger_cut:grey,ring_cut:ringMat};
   for(const [n,h] of Object.entries(J.meshes)){
     const q=new Uint16Array(bin,h.off,h.nv*3), p=new Float32Array(h.nv*3);

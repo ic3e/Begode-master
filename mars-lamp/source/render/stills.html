@@ -42,6 +42,7 @@ function geom(name){ const m=DATA.meshes[name]; const p=new Float32Array(dec(m.p
   for(let i=0;i<p.length;i+=3){q[i]=p[i];q[i+1]=p[i+2];q[i+2]=-p[i+1];}
   const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(q,3)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(dec(m.idx)),1));
   g.computeVertexNormals(); return g; }
+const S=DATA.meta.S||1, M=DATA.meta, DZ=M.neck_top-110;   // scale against the 200 mm design
 const tl=new THREE.TextureLoader(); const load=(f,srgb)=>new Promise(r=>tl.load(f,t=>{t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=8;t.wrapS=THREE.RepeatWrapping;r(t)}));
 const [glow,day,nrm]=await Promise.all([load(`tex/glow_${RES}.jpg`,true),load(`tex/day_${RES}.jpg`,true),load(`tex/normal_${RES}.png`,false)]);
 
@@ -70,18 +71,23 @@ const inner=new THREE.PointLight(0xff7a2e,0,0,2); inner.position.set(0,DATA.meta
 
 // ---------- room
 const wall=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshStandardMaterial({color:0x5b5d62,roughness:0.95}));
-wall.position.set(0,0,-900); wall.receiveShadow=true; scene.add(wall);
+wall.position.set(0,0,-900*S); wall.receiveShadow=true; scene.add(wall);
 const hemi=new THREE.HemisphereLight(0xe8eef6,0x30333a,0.0); scene.add(hemi);
-const key=new THREE.DirectionalLight(0xffffff,0); key.position.set(-700,900,900); key.castShadow=true;
-key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-400,right:400,top:400,bottom:-400,near:10,far:4000}); key.shadow.bias=-0.0004;
-scene.add(key); const fill=new THREE.DirectionalLight(0xdfe8ff,0); fill.position.set(800,200,600); scene.add(fill);
+const key=new THREE.DirectionalLight(0xffffff,0); key.position.set(-700*S,900*S,900*S); key.castShadow=true;
+key.shadow.mapSize.set(2048,2048); Object.assign(key.shadow.camera,{left:-400*S,right:400*S,top:400*S,bottom:-400*S,near:10,far:4000*S}); key.shadow.bias=-0.0004;
+scene.add(key); const fill=new THREE.DirectionalLight(0xdfe8ff,0); fill.position.set(800*S,200*S,600*S); scene.add(fill);
 
-function show(list){ for(const k in parts) parts[k].visible=list.includes(k); globe.visible=list.includes('globe');
+// the 200 mm lamp, for the size comparison (cap scaled down from this one; it differs only in detail)
+const small=new THREE.Group(); scene.add(small);
+small.add(new THREE.Mesh(new THREE.SphereGeometry(99.8,384,192),new THREE.MeshBasicMaterial({map:glow})));   // its own glow only: the big lamp's light must not shine on it
+const cap2=new THREE.Mesh(parts.cap.geometry,black); cap2.scale.setScalar(1/S); cap2.position.y=110-M.neck_top/S; small.add(cap2);
+const cord2=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,2400,24),new THREE.MeshBasicMaterial({color:0x221a17})); cord2.position.y=117+1200; small.add(cord2);
+function show(list){ for(const k in parts) parts[k].visible=list.includes(k); globe.visible=list.includes('globe'); small.visible=list.includes('small');
   cord.visible=list.includes('cord'); cordIn.visible=list.includes('cordIn'); }
 function mode(lit){
   if(lit){ scene.environment=null; scene.background=new THREE.Color(0x07070a); hemi.intensity=0.02; key.intensity=0; fill.intensity=0;
     petgDay.emissiveIntensity=1.0; renderer.toneMapping=THREE.NoToneMapping; petgDay.color.setScalar(0.05); petgDay.map=null; petgDay.needsUpdate=true; petgDay.normalScale.set(0.5,0.5);
-    inner.intensity=2600000; bulbMat.emissiveIntensity=2.0; black.color.set(0x070708); black.clearcoat=0.1; wall.material.color.set(0x34302e); renderer.toneMappingExposure=1.0; bloom.strength=0.6;
+    inner.intensity=2600000*S*S; bulbMat.emissiveIntensity=2.0; black.color.set(0x070708); black.clearcoat=0.1; wall.material.color.set(0x34302e); renderer.toneMappingExposure=1.0; bloom.strength=0.6;
     document.body.classList.add('dark'); document.body.classList.remove('light'); }
   else { scene.environment=envTex; scene.environmentIntensity=0.55; scene.background=new THREE.Color(0xbfc3c8); hemi.intensity=0.7; key.intensity=2.2; fill.intensity=0.6;
     petgDay.emissiveIntensity=0.0; renderer.toneMapping=THREE.ACESFilmicToneMapping; petgDay.color.setScalar(1); petgDay.map=day; petgDay.needsUpdate=true; petgDay.normalScale.set(0.9,0.9);
@@ -91,44 +97,55 @@ function mode(lit){
 // three-frame position of a hanging-frame point
 const P=(x,y,z)=>new THREE.Vector3(x,z,-y);
 function labels(list){ const svg=document.getElementById('lab'), box=document.getElementById('lbls'); svg.innerHTML=''; box.innerHTML='';
-  for(const L of list){ const v=L.at.clone().applyMatrix4(lamp.matrixWorld).project(cam); const ax=(v.x+1)/2*W, ay=(1-v.y)/2*H;
+  for(const L of list){ const v=(L.abs?L.at.clone():L.at.clone().applyMatrix4(lamp.matrixWorld)).project(cam); const ax=(v.x+1)/2*W, ay=(1-v.y)/2*H;
     const d=document.createElement('div'); d.className='lbl'; d.innerHTML=L.t; d.style.left=L.x+'px'; d.style.top=L.y+'px'; box.appendChild(d);
     const r=d.getBoundingClientRect(); const ex=L.x<ax? r.right: r.left, ey=r.top+r.height/2;
     const col=document.body.classList.contains('dark')?'#e6e6e6':'#2a2f36';
     svg.innerHTML+=`<line x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}" stroke="${col}" stroke-width="2.2"/><circle cx="${ax}" cy="${ay}" r="5" fill="${col}"/>`; } }
 function txt(c,s){document.getElementById('cap').textContent=c;document.getElementById('sub').textContent=s||'';}
 
+const V=(x,y,z)=>[x*S,y*S,z*S];
+const cam_=(p,t)=>{ cam.position.set(...p); cam.lookAt(...t); };
+const D=M.D||200;
+document.getElementById('tag').innerHTML=`<b>Mars</b> &nbsp;pendant lamp · ${D} mm lithophane globe`;
 const FR=[
- ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,-0.55,0); cam.position.set(330,-170,560); cam.lookAt(0,-6,0);
+ ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,-0.55,0); cam_(V(330,-170,560),V(0,-6,0));
    txt('Lit: warm-white LED inside red PETG','Thin wall glows bright, thick wall stays dark: Olympus Mons, Tharsis and Valles Marineris'); labels([]); },
- ()=>{ mode(false); show(['globe','cap','cord']); lamp.rotation.set(0,-0.55,0); cam.position.set(330,-170,560); cam.lookAt(0,-6,0);
+ ()=>{ mode(false); show(['globe','cap','cord']); lamp.rotation.set(0,-0.55,0); cam_(V(330,-170,560),V(0,-6,0));
    txt('Daytime: the relief is on the outside','MOLA laser-altimeter relief + Viking photo mosaic, printed as wall thickness'); labels([]); },
- ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,2.2,0); cam.position.set(120,-560,360); cam.lookAt(0,-20,0);
+ ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,2.2,0); cam_(V(120,-560,360),V(0,-20,0));
    txt('From below: the south polar cap','What you see standing under it: Hellas basin and the bright south pole'); labels([]); },
- ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,1.55,0); cam.position.set(-260,-60,600); cam.lookAt(0,0,0);
+ ()=>{ mode(true); show(['globe','cap','cord','bulb']); lamp.rotation.set(0,1.55,0); cam_(V(-260,-60,600),[0,0,0]);
    txt('The other side: Syrtis Major and Hellas','The dark albedo markings come from the Viking photo mosaic'); labels([]); },
  ()=>{ mode(false); show(['globe_cut','cap_cut','hanger_cut','ring_cut','holder','bulb','cord','cordIn']); lamp.rotation.set(0,0,0);
-   cam.position.set(0,40,640); cam.lookAt(0,40,0);
+   const ty=40+0.5*(M.neck_top-110); cam.position.set(0,ty,640*S); cam.lookAt(0,ty,0);
    txt('Cut away: how it hangs','The hanger puts the E14 holder in the neck so the bulb sits at the centre');
-   labels([{at:P(-35,0,112),x:150,y:150,t:'Cap<small>black PETG, screws onto the neck</small>'},
-           {at:P(31,0,103),x:1700,y:170,t:'Neck thread<small>4 mm pitch, 3 turns</small>'},
-           {at:P(25,0,80),x:1700,y:330,t:'Hanger<small>drops into the neck, clamped by the cap</small>'},
+   labels([{at:P(-(M.cap_r-2),0,M.neck_top+2),x:150,y:150,t:`Cap<small>black PETG, screws onto the neck</small>`},
+           {at:P(M.root_r+0.6,0,M.neck_top-7),x:1700,y:170,t:'Neck thread<small>4 mm pitch, about 3 turns</small>'},
+           {at:P(25,0,(M.plate_top+M.neck_top)/2),x:1700,y:330,t:'Hanger<small>drops into the neck, clamped by the cap</small>'},
            {at:P(-17,0,66),x:150,y:420,t:'E14 holder<small>its flange sits on the hanger floor</small>'},
            {at:P(18,0,52),x:1700,y:500,t:'Shade ring<small>printed, or the one that came with it</small>'},
-           {at:P(-20,0,-12),x:150,y:640,t:'LED bulb (G45)<small>centre 5 mm below the globe\'s</small>'},
-           {at:P(95,0,-30),x:1700,y:900,t:'Lithophane wall<small>0.8 mm (bright) to 3.2 mm (dark)</small>'}]); },
+           {at:P(-20,0,-12),x:150,y:640,t:'LED bulb<small>centre 5 mm below the globe\'s</small>'},
+           {at:P(M.R_IN-2.8,0,-30*S),x:1700,y:900,t:'Lithophane wall<small>0.8 mm (bright) to 3.2 mm (dark)</small>'}]); },
  ()=>{ mode(false); show(['globe','cap','hanger','ring','holder','bulb','cord']); lamp.rotation.set(0,-0.5,0);
-   const E={cap:360,holder:330,hanger:230,ring:200,bulb:170,cord:360};
-   for(const k in E){ (k==='cord'?cord:parts[k]).position.y=E[k]+(k==='cord'?DATA.meta.cap_top+1200:0); }
-   cam.position.set(40,720,1600); cam.lookAt(0,195,0);
+   const E={cap:360+2*DZ,holder:330+2*DZ,hanger:230+DZ,ring:200+DZ,bulb:170+DZ,cord:360+2*DZ};
+   for(const k in E){ (k==='cord'?cord:parts[k]).position.y=E[k]+(k==='cord'?M.cap_top+1200:0); }
+   const top=M.cap_top+E.cap, bot=-M.R_IN-2, k=(top-bot)/577;    // frame the stack as the 200 mm one was
+   cam_([40*k,(top+bot)/2+7+525*k,1600*k],[0,(top+bot)/2+7,0]);
    txt('The parts','Globe in red PETG, cap in black; hanger and ring in any PETG');
-   labels([{at:P(30,0,474),x:880,y:190,t:'Cap<small>Ø74 mm · 44 g · prints top-down</small>'},
-           {at:P(-15,0,395),x:110,y:330,t:'E14 holder<small>your pendant cord</small>'},
-           {at:P(26,0,320),x:880,y:560,t:'Hanger<small>Ø60 mm · 29 g · prints floor-down</small>'},
-           {at:P(-19,0,250),x:110,y:800,t:'Shade ring<small>E14, 2 mm pitch · 5 g</small>'},
-           {at:P(22,0,150),x:880,y:1000,t:'LED bulb<small>E14 G45 frosted, 4–6 W</small>'},
-           {at:P(-75,0,-40),x:110,y:1650,t:'Globe<small>Ø200 mm · 327 g · prints neck-down</small>'}]); },
+   labels([{at:P(M.cap_r-7,0,M.cap_plate-2+E.cap),x:880,y:190,t:`Cap<small>Ø${(2*M.cap_r).toFixed(0)} mm · prints top-down</small>`},
+           {at:P(-15,0,M.plate_top+7+E.holder),x:110,y:330,t:'E14 holder<small>your pendant cord</small>'},
+           {at:P(26,0,(M.plate_top+M.neck_top)/2+E.hanger),x:880,y:560,t:'Hanger<small>prints floor-down</small>'},
+           {at:P(-19,0,M.plate_top-7+E.ring),x:110,y:800,t:'Shade ring<small>E14, 2 mm pitch · 5 g</small>'},
+           {at:P(22,0,-20+E.bulb),x:880,y:1000,t:'LED bulb<small>E14 LED, frosted</small>'},
+           {at:P(-0.75*M.R_IN,0,-0.4*M.R_IN),x:110,y:1650,t:`Globe<small>Ø${D} mm · prints neck-down</small>`}]); },
+ ()=>{ mode(true); show(['globe','cap','cord','small']); lamp.rotation.set(0,-0.55,0); small.rotation.set(0,1.0,0);
+   const sep=99.8+90+M.R_IN+2; lamp.position.x=(sep+99.8-M.R_IN-2)/2; small.position.x=lamp.position.x-sep; small.position.y=M.cap_top-117; inner.position.x=lamp.position.x;
+   cam_([0,10,1200],[0,20,0]);
+   txt(`Ø200 or Ø${D}: the size difference`,`Ø${D} mm is the biggest globe a K2 Plus can print (it stands ${(M.neck_top+M.R_IN+3.2).toFixed(0)} mm tall on the bed)`);
+   labels([{at:new THREE.Vector3(0,-100,0).add(small.position),x:330,y:1180,t:'Ø200 mm<small>first design</small>',abs:true},
+           {at:new THREE.Vector3(0,-M.R_IN-2,0).add(lamp.position),x:1520,y:1300,t:`Ø${D} mm<small>largest for the K2 Plus</small>`,abs:true}]); },
 ];
-window.NFRAMES=FR.length; window.setFrame=i=>{ wall.position.z=-900; for(const k in parts) parts[k].position.y=0; cord.position.y=DATA.meta.cap_top+1200; FR[i](); lamp.updateMatrixWorld(true); FR[i](); composer.render(); };
+window.NFRAMES=FR.length; window.setFrame=i=>{ wall.position.z=-900*S; lamp.position.set(0,0,0); small.position.set(0,0,0); inner.position.x=0; inner.distance=0; for(const k in parts) parts[k].position.y=0; cord.position.y=DATA.meta.cap_top+1200; FR[i](); lamp.updateMatrixWorld(true); FR[i](); composer.render(); };
 window.READY=true;
 </script></body></html>

@@ -1,39 +1,46 @@
 {
+ "size": {
+  "globe_d": 330.0,
+  "r_in": 162.8,
+  "neck_top": 172.2,
+  "cap_r": 61.6,
+  "geo_k": 432
+ },
  "globe": {
-  "tris": 2338564,
-  "volume_cm3": 257.7,
-  "grams_petg": 327,
+  "tris": 3978008,
+  "volume_cm3": 700.1,
+  "grams_petg": 889,
   "size_mm": [
-   200.4,
-   200.4,
-   209.8
+   330.4,
+   330.3,
+   337.0
   ],
   "genus": 0,
   "wall_mm": [
-   0.82,
-   3.13,
+   0.81,
+   3.16,
    2.09
   ]
  },
  "cap": {
-  "tris": 118684,
-  "volume_cm3": 34.7,
-  "grams_petg": 44,
+  "tris": 96302,
+  "volume_cm3": 113.8,
+  "grams_petg": 145,
   "size_mm": [
-   74.0,
-   74.0,
-   21.2
+   123.2,
+   123.2,
+   23.2
   ],
   "genus": 7
  },
  "hanger": {
-  "tris": 6692,
-  "volume_cm3": 22.7,
-  "grams_petg": 29,
+  "tris": 7204,
+  "volume_cm3": 47.1,
+  "grams_petg": 60,
   "size_mm": [
-   60.0,
-   60.0,
-   58.5
+   97.5,
+   97.5,
+   120.7
   ],
   "genus": 4
  },
@@ -49,23 +56,23 @@
   "genus": 1
  },
  "test_litho_tile": {
-  "tris": 88418,
-  "volume_cm3": 11.7,
-  "grams_petg": 15,
+  "tris": 57314,
+  "volume_cm3": 11.2,
+  "grams_petg": 14,
   "size_mm": [
-   16.8,
+   14.0,
    64.0,
    67.0
   ],
   "genus": 0
  },
  "test_neck_thread": {
-  "tris": 80248,
-  "volume_cm3": 8.4,
-  "grams_petg": 11,
+  "tris": 68710,
+  "volume_cm3": 15.1,
+  "grams_petg": 19,
   "size_mm": [
-   64.0,
-   64.0,
+   101.5,
+   101.5,
    14.0
   ],
   "genus": 1
@@ -73,13 +80,13 @@
  "fit": {
   "cap_globe_overlap_mm3": 0.0,
   "cap_globe_min_gap": 0.318,
-  "cap_engaged_if_shifted_0p6": 85.2,
+  "cap_engaged_if_shifted_0p6": 136.0,
   "hanger_globe_overlap_mm3": 0.0,
   "hanger_cap_overlap_mm3": 0.0,
   "holder_hanger_overlap_mm3": 0.0,
   "bulb_centre_z": -5.0,
-  "bulb_globe_gap": 40.0,
+  "bulb_globe_gap": 130.1,
   "ring_thread_depth": 0.8
  },
- "seconds": 54.6
+ "seconds": 81.5
 }

@@ -30,7 +30,10 @@ if __name__ == '__main__':
     g = b.make_globe(k=96, inner_segs=192)        # light version: the cut-away only
     blob, head = pack([('cap', cap), ('hanger', hanger), ('ring', ring_at), ('holder', hold), ('bulb', bulb),
                        ('globe_cut', keep(g)), ('cap_cut', keep(cap)), ('hanger_cut', keep(hanger)), ('ring_cut', keep(ring_at))])
-    meta = dict(R_IN=b.R_IN, bulb_z=zc, cap_top=b.CAP_PLATE[1], plate_top=b.PLATE_TOP, bytes=len(blob))
+    rep = json.load(open(os.path.join(b.HERE, '..', 'print', b.TAG, 'report.json')))       # run export.py first
+    grams = {k: v['grams_petg'] for k, v in rep.items() if isinstance(v, dict) and 'grams_petg' in v}
+    meta = dict(R_IN=b.R_IN, S=b.S, D=round(b.GLOBE_D), bulb_z=zc, neck_top=b.NECK_TOP, cap_top=b.CAP_PLATE[1], cap_plate=b.CAP_PLATE[0],
+                cap_r=b.CAP_R, root_r=b.NECK_ROOT_R, flange_r=b.FLANGE_R, plate_top=b.PLATE_TOP, grams=grams, bytes=len(blob))
     json.dump(dict(meshes=head, meta=meta, data=base64.b64encode(blob).decode()), open(f'{OUT}/parts.json', 'w'))
     for n in ('glow', 'day'):
         Image.open(f'{TEX}/{n}_4k.jpg').save(f'{OUT}/{n}_4k.jpg', quality=88, optimize=True)

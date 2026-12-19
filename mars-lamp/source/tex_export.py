@@ -23,7 +23,7 @@ def textures():
     Image.fromarray((np.clip(tn, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((4096, 2048), Image.LANCZOS).save(f'{T}/thick_4k.png')
     glow_and_day(t, lat)
     r = b.R_IN + t
-    Rm = 100.0
+    Rm = b.R_IN + 2.0
     dx = Rm * np.maximum(np.cos(lat), 0.02) * (2 * np.pi / W); dy = Rm * np.pi / H
     ge = (np.roll(r, -1, 1) - np.roll(r, 1, 1)) / (2 * dx)                       # east
     gn = np.zeros_like(r); gn[1:-1] = (r[:-2] - r[2:]) / (2 * dy)               # north
@@ -41,7 +41,7 @@ def glow_and_day(t, lat):
     H, W = t.shape
     I = np.exp(-ALPHA * (t - b.T_MIN))
     th = np.pi / 2 - lat                                   # polar angle from the cap (north)
-    Rm, zb = 99.0, -5.0                                    # bulb 5 mm below the centre
+    Rm, zb = b.R_IN + 1.2, -5.0                            # bulb 5 mm below the centre
     d2 = Rm ** 2 - 2 * Rm * zb * np.cos(th) + zb ** 2
     shade = 0.42 + 0.58 * b.smoothstep(np.radians(18), np.radians(55), th)   # bulb base / holder shadow upward
     E = I * (Rm ** 2 / d2) * shade
@@ -76,8 +76,8 @@ def meshes():
     keep = lambda m: m.trim_by_plane([0, 1, 0], 0.0)          # keep y >= 0 (the far half, seen from -y)
     for name, m in (('globe_cut', g), ('cap_cut', cap), ('hanger_cut', hanger), ('ring_cut', ring_at)):
         add(name, keep(m))
-    meta = dict(R_IN=b.R_IN, T_MIN=b.T_MIN, T_MAX=b.T_MAX, bulb_z=zc, neck_top=b.NECK_TOP, cap_top=b.CAP_PLATE[1],
-                plate_top=b.PLATE_TOP, e14_len=b.E14_LEN)
+    meta = dict(R_IN=b.R_IN, S=b.S, D=b.GLOBE_D, T_MIN=b.T_MIN, T_MAX=b.T_MAX, bulb_z=zc, neck_top=b.NECK_TOP, cap_top=b.CAP_PLATE[1],
+                cap_plate=b.CAP_PLATE[0], cap_r=b.CAP_R, root_r=b.NECK_ROOT_R, flange_r=b.FLANGE_R, plate_top=b.PLATE_TOP, e14_len=b.E14_LEN)
     with open(f'{R}/data.js', 'w') as f:
         f.write('const DATA=' + json.dumps(dict(meshes=out, meta=meta)) + ';\n')
     print('meshes', {k: v['n'] for k, v in out.items()})
