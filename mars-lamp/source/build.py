@@ -22,7 +22,9 @@ DATA = os.environ.get('MARS_DATA', os.path.join(os.path.dirname(os.path.abspath(
 GLOBE_D = float(os.environ.get('MARS_D', 330))
 R_IN = GLOBE_D / 2 - 2.2    # inner (smooth) radius of the globe (Ø200 -> 97.8)
 S = R_IN / 97.8             # scale against the first, 200 mm design
-T_MIN, T_MAX = 0.8, 3.2     # wall: brightest .. darkest
+# wall: brightest .. darkest. The big globe uses a thinner range: ~165 g lighter and brighter, a little less contrast.
+# MARS_T="0.8,3.2" overrides (the test tile shows 0.8-3.2, 0.6-2.6 and 0.6-2.2 side by side).
+T_MIN, T_MAX = map(float, os.environ.get('MARS_T', '0.6,2.6' if GLOBE_D > 250 else '0.8,3.2').split(','))
 T_COLLAR = 3.0              # plain, strong wall under the cap
 COLLAR_DEG = (22.0, 27.0)   # polar angle where the map fades in (just outside the cap's rim)
 GEO_K = int(os.environ.get('GEO_K', max(320, 8 * round(2.65 * R_IN / 8))))   # geodesic frequency: ~0.33 mm (200) .. 0.40 mm (330) triangles
@@ -47,15 +49,19 @@ VENT_R, VENT_N, VENT_AT = round(1.8 * S, 1), 6, round(17.0 * S, 1)
 HANGER_R_IN, HANGER_R_OUT = 23.5, 26.0      # 47 mm inside: the holder's flange (~42-43 mm) drops in
 FLANGE_R = NECK_ROOT_R - 0.4                 # rests on the neck rim, under the cap plate
 CAP_CBORE_R = FLANGE_R + 1.2
-PLATE_TOP, PLATE_T = 58.0, 3.5               # E14 holder flange sits on z = 58 (bulb centre 5 mm below the globe's)
+PLATE_TOP, PLATE_T = 72.0, 3.5               # E14 holder flange sits on z = 72: puts the candle bulb's light at the globe's centre
 HOLE_E14_R = 14.25                           # 28.5 mm hole for the 27.5 mm thread
 
-# E14 holder (measured): thread 27.5 mm OD, tip lip 25.8 mm, pitch ~2 mm, ~30 mm of thread below the flange
+# E14 holder (measured): thread 27.5 mm OD, tip lip 25.8 mm, pitch ~2 mm, 31.1 mm of thread below the flange
 E14_MAJOR_R, E14_TIP_R, E14_P = 27.5 / 2, 25.8 / 2, 2.0
-E14_LEN = 30.0
+E14_LEN = 31.1
+# the bulb (measured): E14 LED candle, 5.7 W 2700 K, Ø35.3 mm, reaches 78.4 mm below the holder's mouth;
+# its light comes from the frosted part, centred ~45 mm below the mouth
+BULB_LIGHT = 45.0
 RING_OD, RING_H = 38.0, 7.0
 RING_CLR = 0.35
 TAG = f'{GLOBE_D:.0f}mm'
+TILE_RANGES = ((0.8, 3.2), (0.6, 2.6), (0.6, 2.2))   # test tile: 1, 2 and 3 dots
 
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
@@ -247,6 +253,11 @@ def make_cap():
     vents = [mf.Manifold.cylinder(10, VENT_R, VENT_R, 32).translate([VENT_AT * np.cos(a), VENT_AT * np.sin(a), CAP_PLATE[0] - 2])
              for a in np.radians(np.arange(VENT_N) * 360 / VENT_N + 30)]
     cap = body - cut - cbore - bottom_clear - cord - mf.Manifold.batch_boolean(vents, mf.OpType.Add)
+    # big caps: an annular pocket, open towards the globe (hidden), between the threaded wall and the skirt
+    r0 = NECK_ROOT_R + CLR_THREAD + D_NECK + 2.4; r1 = CAP_R - 0.6 - 2.2
+    if r1 - r0 >= 2.0:
+        zb = cap_bottom_z(r1) - 3.0; zt_p = zt - 2.4
+        cap = cap - revolve([(r0, zb), (r1, zb), (r1, zt_p), (r0, zt_p)], 360)
     return check(cap, 'cap')
 
 def make_hanger():
@@ -295,8 +306,13 @@ def holder_model():
     cone = revolve([(0, z), (21.3, z), (21.3, z + 2.5), (15.0, z + 12), (7.5, z + 26), (6.0, z + 34), (0, z + 34)], 96)
     return thread + cone
 
-def bulb_model(kind='G45'):
+def bulb_model(kind='C35'):
+    """The bulb hanging from the holder's mouth; returns (mesh, z of its light centre)."""
     mouth = PLATE_TOP - E14_LEN
+    if kind == 'C35':     # the E14 LED candle in the photos: plastic body 26 mm, frosted tip, Ø35.3, 78.4 mm long
+        prof = [(0, mouth + 20), (7.0, mouth + 20), (7.0, mouth), (14.0, mouth), (16.5, mouth - 26.0), (17.65, mouth - 33.0),
+                (17.2, mouth - 44.0), (15.0, mouth - 56.0), (11.0, mouth - 67.0), (5.5, mouth - 75.5), (0, mouth - 78.4)]
+        return revolve(prof[::-1], 96), mouth - BULB_LIGHT    # counter-clockwise in (r, z)
     if kind == 'G45':
         base = mf.Manifold.cylinder(26, 7.0, 7.0, 48).translate([0, 0, mouth - 22])        # E14 screw part inside the holder
         neck = revolve([(0, mouth - 2), (12.0, mouth - 2), (16.0, mouth - 14), (0, mouth - 14)], 64)
@@ -331,9 +347,8 @@ def write_stl(path, V, F):
 
 
 # ---------------------------------------------------------------- test prints
-def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=None):
-    """A curved 64 x 64 mm piece of the globe around Valles Marineris, standing as the globe prints
-    (wall vertical, north down), on a small foot. Print it first and hold it to a bulb."""
+def litho_patch(lon=-70.0, lat=-8.0, w=40.0, h=40.0, tmin=T_MIN, tmax=T_MAX, k=None):
+    """A curved w x h mm piece of the globe around (lat, lon), lying as the globe prints (north down)."""
     P, F = geodesic(k or GEO_K)
     # rotate the sphere so (lat, lon) comes to +x on the equator, then cut there only
     a, bb = np.radians(-lon), np.radians(lat)
@@ -341,31 +356,31 @@ def make_litho_tile(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=None):
     Ry = np.array([[np.cos(bb), 0, np.sin(bb)], [0, 1, 0], [-np.sin(bb), 0, np.cos(bb)]])
     Bf = prefilter(load_B())
     Q = P @ (Ry @ Rz).T                             # rotated directions; the map is sampled at the original P
-    sel_f = np.all(Q[F][:, :, 0] > 0.80, axis=1)    # only the faces facing +x (keeps the mesh small)
+    sel_f = np.all(Q[F][:, :, 0] > 0.90, axis=1)    # only the faces facing +x (keeps the mesh small)
     used = np.unique(F[sel_f]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
-    t = T_MAX - (T_MAX - T_MIN) * np.clip(sample(Bf, P[used]), 0, 1)
-    # close the patch into a solid: outer = displaced, inner = R_IN sphere, cut by a box
-    outer_pts = Q[used] * (R_IN + t)[:, None]
-    Fo = remap[F[sel_f]]
-    # build a closed solid by extruding the patch to a big inner radius, then intersect with shell and box
-    inner_pts = Q[used] * (R_IN - 8.0)
-    n = len(used)
-    V = np.concatenate([outer_pts, inner_pts])
-    # boundary edges of the patch -> side walls
+    t = tmax - (tmax - tmin) * np.clip(sample(Bf, P[used]), 0, 1)
+    # close the patch into a solid (outer = displaced, inner pushed 8 mm in), then cut the shell with a box
+    Fo = remap[F[sel_f]]; n = len(used)
+    V = np.concatenate([Q[used] * (R_IN + t)[:, None], Q[used] * (R_IN - 8.0)])
     e = np.concatenate([Fo[:, [0, 1]], Fo[:, [1, 2]], Fo[:, [2, 0]]])
     key = np.sort(e, 1); _, idx, cnt = np.unique(key, axis=0, return_index=True, return_counts=True)
     bnd = e[idx[cnt == 1]]
     side = np.concatenate([np.stack([bnd[:, 1], bnd[:, 0], bnd[:, 0] + n], 1), np.stack([bnd[:, 1], bnd[:, 0] + n, bnd[:, 1] + n], 1)])
-    Fall = np.concatenate([Fo, Fo[:, ::-1] + n, side])
-    patch = to_manifold(V, Fall)
+    patch = to_manifold(V, np.concatenate([Fo, Fo[:, ::-1] + n, side]))
     shell = patch - mf.Manifold.sphere(R_IN, 720)
-    box = mf.Manifold.cube([40, w, h], center=True).translate([R_IN + 10, 0, 0])
-    tile = shell ^ box
-    # print orientation: north down like the globe (rotate 180 about x), foot under the lower edge
-    tile = tile.rotate([180, 0, 0])
-    bbx = tile.bounding_box()
-    foot = mf.Manifold.cube([14, w, 3.0]).translate([bbx[0] - 4, -w / 2, bbx[2] - 3.0])
-    return check(tile + foot, 'tile')
+    tile = shell ^ mf.Manifold.cube([40, w, h], center=True).translate([R_IN + 10, 0, 0])
+    return tile.rotate([180, 0, 0])                 # north down, like the globe on the bed
+
+def make_litho_tile(w=40.0, h=40.0, gap=4.0):
+    """Valles Marineris three times, at the wall ranges in TILE_RANGES (left to right: 1, 2, 3 dots on the foot),
+    standing on one foot. Hold it to a lit bulb and pick the one you like."""
+    tiles = [litho_patch(w=w, h=h, tmin=a, tmax=c).translate([0, (i - 1) * (w + gap), 0]) for i, (a, c) in enumerate(TILE_RANGES)]
+    m = mf.Manifold.batch_boolean(tiles, mf.OpType.Add)
+    bx = m.bounding_box(); W3 = 3 * w + 2 * gap
+    foot = mf.Manifold.cube([16, W3, 3.0]).translate([bx[0] - 5, -W3 / 2, bx[2] - 3.0])
+    dots = [mf.Manifold.sphere(1.4, 24).translate([bx[0] - 1.5, (i - 1) * (w + gap) + (j - i / 2) * 4.0, bx[2]])
+            for i in range(3) for j in range(i + 1)]
+    return check(m + foot + mf.Manifold.batch_boolean(dots, mf.OpType.Add), 'tile')
 
 def make_neck_test():
     """The globe's threaded neck alone (15 mm), rim down as it prints, to try the cap on before the big print."""

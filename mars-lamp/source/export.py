@@ -52,6 +52,6 @@ if __name__ == '__main__':
         cap_engaged_if_shifted_0p6=round((cap.translate([0, 0, -0.6]) ^ g).volume(), 1),
         hanger_globe_overlap_mm3=round((hanger ^ g).volume(), 3), hanger_cap_overlap_mm3=round((hanger ^ cap).volume(), 3),
         holder_hanger_overlap_mm3=round((hold ^ hanger).volume(), 3), bulb_centre_z=zc,
-        bulb_globe_gap=bulb_gap(bulb, g), ring_thread_depth=round(D, 2))
+        bulb_globe_gap=bulb_gap(bulb.trim_by_plane([0, 0, -1], -(b.PLATE_TOP - b.E14_LEN)), g), ring_thread_depth=round(D, 2))
     rep['seconds'] = round(time.time() - t0, 1)
     json.dump(rep, open(f'{OUT}/report.json', 'w'), indent=1); print(json.dumps(rep, indent=1))

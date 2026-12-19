@@ -35,12 +35,12 @@
  },
  "hanger": {
   "tris": 6692,
-  "volume_cm3": 22.7,
-  "grams_petg": 29,
+  "volume_cm3": 19.9,
+  "grams_petg": 25,
   "size_mm": [
    60.0,
    60.0,
-   58.5
+   44.5
   ],
   "genus": 4
  },
@@ -56,13 +56,13 @@
   "genus": 1
  },
  "test_litho_tile": {
-  "tris": 88412,
-  "volume_cm3": 11.7,
-  "grams_petg": 15,
+  "tris": 110330,
+  "volume_cm3": 14.5,
+  "grams_petg": 18,
   "size_mm": [
-   16.8,
-   64.0,
-   67.0
+   16.0,
+   128.0,
+   43.0
   ],
   "genus": 0
  },
@@ -84,9 +84,9 @@
   "hanger_globe_overlap_mm3": 0.0,
   "hanger_cap_overlap_mm3": 0.0,
   "holder_hanger_overlap_mm3": 0.0,
-  "bulb_centre_z": -5.0,
-  "bulb_globe_gap": 65.2,
+  "bulb_centre_z": -4.100000000000001,
+  "bulb_globe_gap": 54.6,
   "ring_thread_depth": 0.8
  },
- "seconds": 56.3
+ "seconds": 63.5
 }

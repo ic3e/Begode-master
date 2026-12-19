@@ -41,7 +41,7 @@ def glow_and_day(t, lat):
     H, W = t.shape
     I = np.exp(-ALPHA * (t - b.T_MIN))
     th = np.pi / 2 - lat                                   # polar angle from the cap (north)
-    Rm, zb = b.R_IN + 1.2, -5.0                            # bulb 5 mm below the centre
+    Rm, zb = b.R_IN + 1.2, b.PLATE_TOP - b.E14_LEN - b.BULB_LIGHT   # the bulb's light centre
     d2 = Rm ** 2 - 2 * Rm * zb * np.cos(th) + zb ** 2
     shade = 0.42 + 0.58 * b.smoothstep(np.radians(18), np.radians(55), th)   # bulb base / holder shadow upward
     E = I * (Rm ** 2 / d2) * shade

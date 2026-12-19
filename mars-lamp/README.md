@@ -7,7 +7,7 @@ There are two sizes:
 * **Ø330 mm** (`print/330mm/`): the largest globe a Creality K2 Plus can print. It stands 337 mm tall on the 350 mm build volume.
 * **Ø200 mm** (`print/200mm/`): the first design, about a third of the filament and print time.
 
-The two are the same design scaled. The neck, cap and hanger grow with the globe. The wall (0.8 to 3.2 mm), the threads and the E14 parts stay the same, so both glow the same way.
+The two are the same design scaled. The neck, cap and hanger grow with the globe; the threads and the E14 parts stay the same. To keep the big lamp light, its wall is 0.6 to 2.6 mm instead of the small one's 0.8 to 3.2 mm. That saves about 170 g and lets more light through, for slightly less contrast.
 
 ![Lit](renders/render_lit_tharsis.png)
 
@@ -26,16 +26,16 @@ Every file name ends in its size (`_330mm` or `_200mm`), and each folder has a `
 
 | File | Part | Filament | Ø330 | Ø200 | On the bed | Layer |
 |---|---|---|---|---|---|---|
-| `mars_test_litho_tile` | Test tile, Valles Marineris, 64 x 64 mm | red PETG | 14 g | 15 g | standing on its foot | 0.12 mm |
+| `mars_test_litho_tile` | Test tile: Valles Marineris three times, 40 x 40 mm each | red PETG | 18 g | 18 g | standing on its foot | 0.12 mm |
 | `mars_test_neck_thread` | Test of the globe's neck thread | red PETG | 19 g, Ø102 | 11 g, Ø64 | rim down | 0.12 mm |
-| `mars_globe` (.3mf) | Globe | red PETG | **889 g**, 330 x 330 x 337 mm | 327 g, 200 x 200 x 210 mm | neck down | 0.12 mm |
-| `mars_cap` | Cap, twisted grooves like your test print | black PETG | 145 g, Ø123 | 44 g, Ø74 | top down | 0.2 mm |
-| `mars_hanger` | Hanger, holds the E14 holder | black PETG | 60 g, 121 mm long | 29 g, 59 mm long | floor down | 0.2 mm |
+| `mars_globe` (.3mf) | Globe | red PETG | **721 g**, 330 x 330 x 337 mm, wall 0.6–2.6 | 327 g, 200 x 200 x 210 mm, wall 0.8–3.2 | neck down | 0.12 mm |
+| `mars_cap` | Cap, twisted grooves like your test print | black PETG | 100 g, Ø123, hollow ring inside | 44 g, Ø74 | top down | 0.2 mm |
+| `mars_hanger` | Hanger, holds the E14 holder | black PETG | 56 g, 107 mm long | 25 g, 45 mm long | floor down | 0.2 mm |
 | `mars_e14_ring` | E14 shade ring, only if your cord has none | any PETG | 5 g | 5 g | flat | 0.16 mm |
 
 ## Print the two tests first
 
-1. **Test tile.** Hold it against a lit LED bulb. It shows how your red PETG renders the 0.8 to 3.2 mm range. If the dark areas are too dark or the bright areas too pale, say so and the range can be changed before the big print.
+1. **Test tile.** The same piece of Mars three times, marked by dots on the foot: 1 dot = 0.8–3.2 mm (the Ø200 globe), 2 dots = 0.6–2.6 mm (the Ø330 globe), 3 dots = 0.6–2.2 mm (lighter still: about 650 g for the Ø330 globe). Hold it against your lit bulb and pick the one you like; the globe can be rebuilt with any of them (`MARS_T="0.6,2.2" python3 export.py`).
 2. **Neck test.** Screw the cap onto it (print the cap too, it is needed anyway). It should turn by hand with a little play and sit firm when tight. Too tight: print the cap at 100.5 % in X and Y. Too loose: 99.6 %.
 3. **Shade ring** (if you print it). Screw it onto the holder's thread. The 2 mm pitch was read from your photos.
 
@@ -53,8 +53,8 @@ Every file name ends in its size (`_330mm` or `_200mm`), and each folder has a `
 | Cooling | full fan from layer 3 |
 | Chamber | lid open or chamber heating off (PETG) |
 | Temperatures | your red PETG's usual ones; the test print shows they work |
-| Time | Ø330: roughly 35 to 45 hours. Ø200: roughly 12 to 18 hours. Creality Print will give the exact figure |
-| Filament | Ø330: 889 g, so start on a full 1 kg spool, or load a second spool from the same batch in the CFS so it can switch when the first runs out. A different batch can show as a band of different colour |
+| Time | Ø330: roughly 30 to 40 hours. Ø200: roughly 12 to 18 hours. Creality Print will give the exact figure |
+| Filament | Ø330: 721 g, so one 1 kg spool is enough; start on a spool with at least 800 g left. If the spool runs out mid-print, a spool from another batch can show as a band of different colour |
 
 The globe stands on its neck, so the brim matters. The first part above the neck is the steepest overhang (up to about 70°); 10 wall loops let each line lean on the one inside it, which is why no supports are needed. The overhang angles are the same at both sizes, because the neck and cap grow with the globe. The south pole closes like a dome at the top of the print; a few loose strands inside are normal and hardly show when lit.
 
@@ -75,26 +75,26 @@ To change the bulb: unscrew the cap and lift the hanger out.
 
 How the weight is carried: globe → neck thread → cap → cap presses on the hanger flange → hanger → the hanger floor rests on the shade ring → holder thread → cord. The shade ring carries the lamp, so screw it on firmly.
 
-**Weight on the cord:** the Ø330 lamp weighs about 1.1 kg (globe 889 g, cap and hanger up to 205 g, plus holder and bulb). The Ø200 lamp weighs about 0.45 kg. Check the maximum load printed on your cord's pack before hanging the big one.
+**Weight on the cord:** the Ø330 lamp weighs about 0.9 kg (globe 721 g, cap 100 g, hanger 56 g, ring, holder and bulb). The Ø200 lamp weighs about 0.45 kg. Check the maximum load printed on your cord's pack before hanging the big one.
 
 ## Bulb and safety
 
-* E14 LED, frosted, warm white 2700 K. Ø330: 7 to 9 W (about 806 lm); the wall is 65 % further from the bulb, so it needs more light for the same glow. Bulbs up to about Ø85 mm pass its 92 mm neck. Ø200: 4 to 6 W, G45 (golf ball), which passes its 55.5 mm neck.
+* The design is set up for your bulb: an E14 LED candle (C35), 5.7 W, 2700 K, Ø35.3 mm, reaching 78.4 mm below the holder. The hanger floor sits where it puts the bulb's light at the globe's centre, so the globe glows evenly top to bottom. It works in both sizes. In the Ø330 it gives a soft glow (the wall is 65 % further from the bulb; the thinner wall makes up part of that). For a brighter lamp, use a 7 to 9 W E14 candle (about 806 lm) of the same size.
 * Never an incandescent or halogen bulb: PETG softens at about 75 °C.
 * Connect the cord to the ceiling only with the power off at the breaker. If you are not sure about mains wiring, have an electrician do it.
 
 ## Measurements I took from the photos (please check)
 
 * **Holder flange under Ø46 mm.** The hanger tube is Ø47 mm inside. The flange was not measured; I estimated 42 to 43 mm from the photos.
-* **Thread length about 30 mm** past the flange (the 19.9 mm caliper reading was part of it). The floor and ring use 11 mm; a different length only moves the bulb a little.
+* **Thread length 31.1 mm** past the flange (measured).
 * **Thread pitch 2.0 mm**, thread Ø27.5 mm, tip lip Ø25.8 mm (your caliper readings).
 * If the cord came with its own shade ring, use it instead of the printed one.
 
 ## Design
 
-* Globe: inner sphere R 162.8 mm (Ø330) or 97.8 mm (Ø200), outer surface displaced by wall thickness 0.8 mm (brightest) to 3.2 mm (darkest), on a geodesic mesh with 0.40 mm (Ø330) or 0.33 mm (Ø200) triangles. Under the cap the wall is a plain 3.0 mm.
+* Globe: inner sphere R 162.8 mm (Ø330) or 97.8 mm (Ø200), outer surface displaced by wall thickness 0.6 to 2.6 mm (Ø330) or 0.8 to 3.2 mm (Ø200), brightest to darkest, on a geodesic mesh with 0.40 mm (Ø330) or 0.33 mm (Ø200) triangles. Under the cap the wall is a plain 3.0 mm.
 * Neck: 4 mm pitch thread, 45° flanks, about 3 turns, right hand; Ø102 mm with a 92 mm bore (Ø330), Ø64 mm with a 55.5 mm bore (Ø200). The cap's thread has 0.45 mm radial clearance.
-* The bulb's centre sits 5 mm below the globe's centre: 130 mm from the wall in the Ø330, 65 mm in the Ø200.
+* The bulb's light (the middle of its frosted part) sits 4 mm below the globe's centre; the bulb is at least 120 mm from the wall in the Ø330, 55 mm in the Ø200.
 * Larger than Ø330 would not fit the K2 Plus in one piece. It would have to be printed in parts and glued, and the seams would show when lit.
 * Map: B = 0.62 × albedo (Viking MDIM 2.1 + Solar System Scope 8k) + 0.38 × relief (MOLA elevation hill-shaded from the north-west, 5x vertical exaggeration). The 8-bit MOLA steps are smoothed out so they do not print as contour lines. `maps/mars_lithophane_map_8192x4096.png` is the final map (white = thin), usable in other lithophane tools.
 
