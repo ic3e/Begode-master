@@ -12,12 +12,13 @@ import build as b
 R = os.path.join(b.HERE, 'render'); T = os.path.join(R, 'tex'); os.makedirs(T, exist_ok=True)
 
 def textures():
-    B = b.shaped_B(); H, W = B.shape
-    Bf = b.prefilter(B)
+    from scipy import ndimage
+    Tg = b.wall_grid(); H, W = 2 * Tg.shape[0], 2 * Tg.shape[1]
+    Tg = ndimage.zoom(Tg, 2, order=1)
     lat = np.radians(90 - (np.arange(H) + 0.5) * 180 / H)[:, None]
     lon = np.radians(-180 + (np.arange(W) + 0.5) * 360 / W)[None, :]
     P = np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat) * np.ones_like(lon)], -1).reshape(-1, 3)
-    t = b.thickness_of(Bf.reshape(-1), P).reshape(H, W)
+    t = b.thickness_of(Tg.reshape(-1), P).reshape(H, W)
     tn = (t - b.T_MIN) / (b.T_MAX - b.T_MIN)
     Image.fromarray((np.clip(tn, 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{T}/thick_8k.png')
     Image.fromarray((np.clip(tn, 0, 1) * 255 + 0.5).astype(np.uint8)).resize((4096, 2048), Image.LANCZOS).save(f'{T}/thick_4k.png')

@@ -85,9 +85,9 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 
 <section class="band" style="padding-block:0;border-bottom:1px solid var(--line)">
   <div class="wrap figs">
-    <div><b>Ø330 mm</b><span>globe, 343 mm tall on the 350 mm bed</span></div>
-    <div><b>0.6–8.4 mm</b><span>wall: bright areas thin, dark areas thick</span></div>
-    <div><b>906 g</b><span>red PETG for the globe; the whole lamp about 1.1 kg</span></div>
+    <div><b>Ø330 mm</b><span>globe, 342 mm tall on the 350 mm bed</span></div>
+    <div><b>0.6–8 mm</b><span>wall: bright areas thin, dark areas thick</span></div>
+    <div><b>917 g</b><span>red PETG for the globe; the whole lamp about 1.1 kg</span></div>
     <div><b>5.7 W</b><span>your E14 LED candle, 2700 K; its light sits at the centre</span></div>
   </div>
 </section>
@@ -97,7 +97,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
     <div>
       <h2>Real Mars, printed as wall thickness</h2>
       <p>The surface is built from NASA's MOLA laser-altimeter elevation (shaded as relief, light from the north-west) blended with the Viking MDIM 2.1 photo mosaic, so you see both Olympus Mons and Valles Marineris and the dark Syrtis Major markings. The poles come from an 8k colour map.</p>
-      <p>Every bright spot on the map is a thin spot in the wall. Your test print showed the effect: thin PETG glows yellow-orange, thick PETG deep red. The wall runs from 0.6 to 8.4 mm, and each region's detail is boosted so it uses the whole range; seen from below, the bottom of the lamp is the south polar cap.</p>
+      <p>Every bright spot on the map is a thin spot in the wall. Your test print showed the effect: thin PETG glows yellow-orange, thick PETG deep red. The wall runs from 0.6 to about 8 mm, each region's detail is boosted so it uses the whole range, and the relief is smoothed and capped at 50° so it prints cleanly; seen from below, the bottom of the lamp is the south polar cap.</p>
     </div>
     <div>
       <h2>How it hangs</h2>
@@ -160,18 +160,18 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 <script>
 {
 const PARTS=[
-  ['Test tile','your red PETG','28 g','standing on its foot','0.12 mm','Valles Marineris three times: 0.6–8.4 (the globe), 0.6–10.0 and 0.6–11.6 mm walls, marked by 1, 2 and 3 dots. Hold it to the bulb and pick one.'],
+  ['Test tile','your red PETG','18 g','standing on its foot','0.12 mm','Valles Marineris, 64 × 64 mm, exactly as the globe prints. Check it prints clean and glows like the three-piece tile.'],
   ['Neck test','your red PETG','19 g','rim down','0.12 mm','The globe\'s Ø102 mm thread. Screw the cap on it.'],
-  ['Globe','your red PETG','906 g','neck down, with a brim','0.12 mm','340 × 340 × 343 mm on the bed; 4 M triangles, 3MF.'],
+  ['Globe','your red PETG','917 g','neck down, with a brim','0.12 mm','336 × 334 × 342 mm on the bed; 4 M triangles, 3MF.'],
   ['Cap','black PETG','100 g','top down','0.2 mm','Ø123 mm, twisted grooves like your test print; hollow ring inside.'],
   ['Hanger','black PETG','56 g','floor down','0.2 mm','Holds the E14 holder so your candle bulb\'s light sits at the centre.'],
   ['Shade ring','any PETG','5 g','flat','0.16 mm','Only if your cord has none.'],
 ];
 const SET=[
-  ['Layer height','0.12 mm'],['Walls and infill','10 wall loops and 100% infill: the wall is up to 8.4 mm and must be solid'],['Wall generator','Arachne'],
+  ['Layer height','0.12 mm'],['Walls and infill','10 wall loops and 100% infill: the wall is up to about 8 mm and must be solid'],['Against stringing','Dry the filament (65 °C, 4–6 h); retraction 0.8–1.0 mm, wipe on, z-hop off, avoid crossing walls'],['Wall generator','Arachne'],
   ['Outer wall','60 mm/s, inner walls 120 mm/s'],['Seam','Rear, or scarf seam'],['Supports','None. If the first overhang curls: tree supports, build plate only, 20° threshold'],
   ['Brim','15 mm outer brim on textured PEI'],['Cooling','Full fan after layer 3'],['Chamber','Lid open or chamber heat off for PETG'],
-  ['Filament','906 g: a new 1 kg spool, plus a second one from the same batch in the CFS as a backup'],['Time','About 35–45 h; the slicer will tell'],
+  ['Filament','917 g: a new 1 kg spool, plus a second one from the same batch in the CFS as a backup'],['Time','About 35–45 h; the slicer will tell'],
 ];
 const STEPS=[
   'Push the E14 holder down through the hanger from the top. Its flange rests on the floor.',
@@ -236,7 +236,7 @@ function mkViews(M){ const S=M.S, DZ=M.neck_top-110, G=M.grams||{};
   cut:{lit:false,show:['globe_cut','cap_cut','hanger_cut','ring_cut','holder','bulb','cord','cordIn'],tgt:[0,30*S,0],th:0,ph:1.5708,size:330*S,spin:false,
     tags:[[P(-(M.cap_r-2),0,M.neck_top+2),'Cap','black PETG, screws onto the neck'],[P(M.root_r+0.6,0,M.neck_top-7),'Neck thread','4 mm pitch, about 3 turns'],
           [P(25,0,(M.plate_top+M.neck_top)/2),'Hanger','clamped by the cap'],[P(-17,0,M.plate_top+8),'E14 holder','flange on the hanger floor'],[P(18,0,M.plate_top-6),'Shade ring','printed, or your own'],
-          [P(-17,0,M.bulb_z-6),'LED candle bulb','light at the centre'],[P(M.R_IN-1.8,0,-30*S),'Lithophane wall','0.6–8.4 mm']]},
+          [P(-17,0,M.bulb_z-6),'LED candle bulb','light at the centre'],[P(M.R_IN-1.8,0,-30*S),'Lithophane wall','0.6–8 mm']]},
   parts:{lit:false,show:['globe','cap','hanger','ring','holder','bulb','cord'],tgt:[0,(top+bot)/2,0],th:0.03,ph:1.26,size:(top-bot)*1.25,spin:true,off,
     tags:[[P(M.cap_r-5,0,M.cap_plate-2+off.cap),'Cap',`Ø${(2*M.cap_r).toFixed(0)} mm · ${G.cap} g`],[P(-15,0,M.plate_top+7+off.holder),'E14 holder','your pendant cord'],
           [P(27,0,(M.plate_top+M.neck_top)/2+off.hanger),'Hanger',`Ø${(2*M.flange_r).toFixed(0)} mm · ${G.hanger} g`],[P(-20,0,M.plate_top-7+off.ring),'Shade ring',`${G.e14_ring} g`],
@@ -293,7 +293,7 @@ for(const v of ['lit','day','cut','parts']) $('m-'+v).addEventListener('click',(
 $('spin').addEventListener('click',()=>{ spin=!spin; $('spin').setAttribute('aria-pressed',spin); spinOn=spin&&VIEWS[view].spin; });
 
 // load files, with progress
-const FILES=[['parts.json',6112273],['glow_4k.jpg',2607327],['day_4k.jpg',1207881],['normal_4k.jpg',4383875]];
+const FILES=[['parts.json',6112752],['glow_4k.jpg',1301680],['day_4k.jpg',538779],['normal_4k.jpg',2669112]];
 const TOTAL=FILES.reduce((a,f)=>a+f[1],0), got={};
 function prog(){ const s=Object.values(got).reduce((a,b)=>a+b,0); $('lp').style.width=Math.min(100,s/TOTAL*100)+'%';
   $('lt').textContent=`${(s/1e6).toFixed(1)} of ${(TOTAL/1e6).toFixed(1)} MB`; }

@@ -7,19 +7,19 @@
   "geo_k": 432
  },
  "globe": {
-  "tris": 3978042,
-  "volume_cm3": 713.5,
-  "grams_petg": 906,
+  "tris": 3978048,
+  "volume_cm3": 721.7,
+  "grams_petg": 917,
   "size_mm": [
-   339.8,
-   339.7,
-   343.4
+   336.4,
+   334.4,
+   341.6
   ],
   "genus": 0,
   "wall_mm": [
    0.6,
-   8.4,
-   2.12
+   8.35,
+   2.14
   ]
  },
  "cap": {
@@ -56,13 +56,13 @@
   "genus": 1
  },
  "test_litho_tile": {
-  "tris": 68306,
-  "volume_cm3": 22.0,
-  "grams_petg": 28,
+  "tris": 56970,
+  "volume_cm3": 12.9,
+  "grams_petg": 16,
   "size_mm": [
-   22.9,
-   128.0,
-   43.0
+   21.4,
+   64.0,
+   67.0
   ],
   "genus": 0
  },
@@ -88,5 +88,5 @@
   "bulb_globe_gap": 119.6,
   "ring_thread_depth": 0.8
  },
- "seconds": 127.8
+ "seconds": 152.6
 }

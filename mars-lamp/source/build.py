@@ -66,7 +66,6 @@ BULB_LIGHT = 45.0
 RING_OD, RING_H = 38.0, 7.0
 RING_CLR = 0.35
 TAG = f'{GLOBE_D:.0f}mm'
-TILE_RANGES = ((0.6, 8.4), (0.6, 10.0), (0.6, 11.6))   # test tile: ~4x (the globe), ~5x, ~6x the first design = 1, 2, 3 dots
 
 def smoothstep(e0, e1, x):
     t = np.clip((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t)
@@ -152,9 +151,40 @@ def shaped_B():
     return _SHAPED[0]
 
 def wall(x, tmin=None, tmax=None):
-    """Wall thickness for map value x (1 = bright)."""
+    """Wall thickness for map value x (1 = bright), before the slope limit."""
     tmin = T_MIN if tmin is None else tmin; tmax = T_MAX if tmax is None else tmax
     return tmin + (tmax - tmin) * (1 - np.clip(x, 0, 1)) ** GAMMA
+
+SMOOTH_MM = 0.5      # detail finer than this is below what a 0.4 mm nozzle can draw: it only printed as fuzz
+SLOPE = 1.2          # then the steepest relief is capped at 50 deg (rise per run): steeper flanks hang in the air
+                     # where the globe's side prints standing up (the strong test tile came out fuzzy and stringy)
+
+def wall_grid():
+    """Wall thickness on the map grid (2048 x 4096), smoothed and slope-capped at this globe's size. Cached in ../build."""
+    key = f'{GLOBE_D:.0f}_{T_MIN}_{T_MAX}_{GAMMA}_{BOOST}_{SMOOTH_MM}_{SLOPE}'.replace(' ', '').replace("'", '')
+    cache = os.path.join(HERE, '..', 'build', f'wall_{abs(hash(key)) % 10**10}.npy')
+    if os.path.exists(cache): return np.load(cache)
+    t = ndimage.zoom(wall(prefilter(shaped_B())), 0.5, order=1).astype(np.float32)
+    H, W = t.shape; R = R_IN + 2.0
+    lat = np.radians(90 - (np.arange(H) + 0.5) * 180 / H)
+    dy = np.pi * R / H; dxr = (2 * np.pi * R * np.maximum(np.cos(lat), 0.02) / W).astype(np.float32)
+    out = np.empty_like(t)                         # Gaussian blur of SMOOTH_MM on the sphere (wider in x near the poles)
+    for r0 in range(0, H, 16):
+        out[r0:r0 + 16] = ndimage.gaussian_filter1d(t[r0:r0 + 16], min(SMOOTH_MM / dxr[r0 + 8], W / 4), axis=1, mode='wrap')
+    t = ndimage.gaussian_filter1d(out, SMOOTH_MM / dy, axis=0, mode='nearest')
+    dx = dxr[:, None]; dd = np.sqrt(dx ** 2 + dy ** 2)
+    def envelope(sign, it=30):          # the closest surface to t whose slope is at most SLOPE, from below / above
+        f = t.copy()
+        for _ in range(it):
+            up = np.vstack([f[:1], f[:-1]]); dn = np.vstack([f[1:], f[-1:]])
+            c = [np.roll(f, 1, 1) + sign * SLOPE * dx, np.roll(f, -1, 1) + sign * SLOPE * dx, up + sign * SLOPE * dy, dn + sign * SLOPE * dy,
+                 np.roll(up, 1, 1) + sign * SLOPE * dd, np.roll(up, -1, 1) + sign * SLOPE * dd,
+                 np.roll(dn, 1, 1) + sign * SLOPE * dd, np.roll(dn, -1, 1) + sign * SLOPE * dd]
+            f = np.minimum(f, np.minimum.reduce(c)) if sign > 0 else np.maximum(f, np.maximum.reduce(c))
+        return f
+    f = np.clip(0.5 * (envelope(+1) + envelope(-1)), T_MIN, T_MAX).astype(np.float32)
+    os.makedirs(os.path.dirname(cache), exist_ok=True); np.save(cache, f)
+    return f
 
 def prefilter(B, R=None, sigma_mm=SIGMA_MM):
     R = R or R_IN + 2.0
@@ -177,8 +207,9 @@ def sample(Bf, P):
     Bx = np.concatenate([Bf, Bf[:, :2]], 1)          # wrap
     return ndimage.map_coordinates(Bx, [np.clip(y, 0, H - 1), np.mod(x, W)], order=1, mode='nearest')
 
-def thickness_of(Bval, P):
-    t = wall(Bval)
+def thickness_of(tval, P):
+    """tval: wall thickness sampled from wall_grid(); fades to the plain collar under the cap."""
+    t = tval
     polar = np.degrees(np.arccos(np.clip(P[:, 2], -1, 1)))
     w = smoothstep(COLLAR_DEG[0], COLLAR_DEG[1], polar)
     return T_COLLAR * (1 - w) + t * w
@@ -242,8 +273,7 @@ def revolve(pts, segs=256):
 # ---------------------------------------------------------------- parts
 def make_globe(k=GEO_K, return_t=False, inner_segs=720):
     P, F = geodesic(k)
-    Bf = prefilter(shaped_B())
-    t = thickness_of(sample(Bf, P), P)
+    t = thickness_of(sample(wall_grid(), P), P)
     outer = to_manifold(P * (R_IN + t)[:, None], F)
     inner = mf.Manifold.sphere(R_IN, inner_segs)
     shell = outer - inner
@@ -379,18 +409,18 @@ def write_stl(path, V, F):
 
 
 # ---------------------------------------------------------------- test prints
-def litho_patch(lon=-70.0, lat=-8.0, w=40.0, h=40.0, tmin=T_MIN, tmax=T_MAX, k=None):
+def litho_patch(lon=-70.0, lat=-8.0, w=64.0, h=64.0, k=None):
     """A curved w x h mm piece of the globe around (lat, lon), lying as the globe prints (north down)."""
     P, F = geodesic(k or GEO_K)
     # rotate the sphere so (lat, lon) comes to +x on the equator, then cut there only
     a, bb = np.radians(-lon), np.radians(lat)
     Rz = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
     Ry = np.array([[np.cos(bb), 0, np.sin(bb)], [0, 1, 0], [-np.sin(bb), 0, np.cos(bb)]])
-    Bf = prefilter(shaped_B())
+    Tg = wall_grid()
     Q = P @ (Ry @ Rz).T                             # rotated directions; the map is sampled at the original P
     sel_f = np.all(Q[F][:, :, 0] > 0.90, axis=1)    # only the faces facing +x (keeps the mesh small)
     used = np.unique(F[sel_f]); remap = -np.ones(len(P), int); remap[used] = np.arange(len(used))
-    t = wall(sample(Bf, P[used]), tmin, tmax)
+    t = sample(Tg, P[used])
     # close the patch into a solid (outer = displaced, inner pushed 8 mm in), then cut the shell with a box
     Fo = remap[F[sel_f]]; n = len(used)
     V = np.concatenate([Q[used] * (R_IN + t)[:, None], Q[used] * (R_IN - 8.0)])
@@ -403,17 +433,14 @@ def litho_patch(lon=-70.0, lat=-8.0, w=40.0, h=40.0, tmin=T_MIN, tmax=T_MAX, k=N
     tile = shell ^ mf.Manifold.cube([40, w, h], center=True).translate([R_IN + 10, 0, 0])
     return tile.rotate([180, 0, 0])                 # north down, like the globe on the bed
 
-def make_litho_tile(w=40.0, h=40.0, gap=4.0):
-    """Valles Marineris three times, at the wall ranges in TILE_RANGES (1, 2, 3 dots on the foot),
-    standing on one foot. Hold it to a lit bulb and pick the one you like."""
-    tiles = [litho_patch(w=w, h=h, tmin=a, tmax=c).translate([0, (i - 1) * (w + gap), 0]) for i, (a, c) in enumerate(TILE_RANGES)]
-    m = mf.Manifold.batch_boolean(tiles, mf.OpType.Add)
-    bx = m.bounding_box(); W3 = 3 * w + 2 * gap
+def make_litho_tile(w=64.0, h=64.0):
+    """Valles Marineris, 64 x 64 mm of the globe exactly as it prints (north down), standing on a foot.
+    Hold it to the lit bulb before the big print."""
+    m = litho_patch(w=w, h=h)
+    bx = m.bounding_box()
     depth = (bx[3] - bx[0]) + 10.0                    # under the whole curved piece, 5 mm in front and behind
-    foot = mf.Manifold.cube([depth, W3, 3.5]).translate([bx[0] - 5, -W3 / 2, bx[2] - 3.0])   # 0.5 mm into the pieces
-    dots = [mf.Manifold.sphere(1.4, 24).translate([bx[0] - 2.5, (i - 1) * (w + gap) + (j - i / 2) * 4.0, bx[2] + 0.5])
-            for i in range(3) for j in range(i + 1)]
-    return check(m + foot + mf.Manifold.batch_boolean(dots, mf.OpType.Add), 'tile')
+    foot = mf.Manifold.cube([depth, w, 3.5]).translate([bx[0] - 5, -w / 2, bx[2] - 3.0])   # 0.5 mm into the piece
+    return check(m + foot, 'tile')
 
 def make_neck_test():
     """The globe's threaded neck alone (15 mm), rim down as it prints, to try the cap on before the big print."""
